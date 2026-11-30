@@ -165,6 +165,43 @@ def test_update_by_id_rejects_a_parent_of_another_project(
     )
 
 
+@pytest.mark.parametrize(
+    "new_parent,enabled",
+    [
+        # the code as its own parent
+        pytest.param("grandparent_code", None, id="itself"),
+        # its grandchild as parent
+        pytest.param("child_code", None, id="descendant"),
+        # with enabled, the ancestor walk of the update would never end
+        pytest.param("child_code", True, id="descendant-enabled"),
+    ],
+)
+def test_update_by_id_rejects_a_parent_below_the_code(
+    client: TestClient,
+    project_with_code_hierarchy,
+    new_parent: str,
+    enabled: bool | None,
+):
+    """A code cannot become its own ancestor: a parent that is the code or one of
+    its descendants is a broken rule of the domain (400), and the code keeps its
+    parent."""
+    hierarchy = project_with_code_hierarchy
+    project_id = hierarchy["project"].id
+    grandparent = hierarchy["grandparent_code"]
+    update = {"parent_id": hierarchy[new_parent].id}
+    if enabled is not None:
+        update["enabled"] = enabled
+
+    response = client.patch(
+        f"/projects/{project_id}/codes/{grandparent.id}", json=update
+    )
+
+    assert response.status_code == 400, response.text
+    assert "cannot be below itself" in response.text
+    response = client.get(f"/projects/{project_id}/codes/{grandparent.id}")
+    assert CodeRead.model_validate(response.json()).parent_id is None
+
+
 def test_create_code_rejects_a_parent_of_another_project(
     client: TestClient, tenants: TwoTenants
 ):
@@ -395,6 +432,29 @@ def test_update_codes_bulk_updates_each_code(
     )
     assert codes[0].color == "Green"
     assert codes[0].parent_id == parent.id
+
+
+def test_update_codes_bulk_rejects_a_parent_below_the_code(
+    client: TestClient, project_with_code_hierarchy
+):
+    """A bulk update that moves a code below its own descendant answers 400, also
+    with `enabled`, and changes nothing of the bulk."""
+    hierarchy = project_with_code_hierarchy
+    project_id = hierarchy["project"].id
+    grandparent, child = hierarchy["grandparent_code"], hierarchy["child_code"]
+    request = [
+        CodeUpdateBulk(code_id=child.id, name="Renamed Child"),
+        CodeUpdateBulk(code_id=grandparent.id, parent_id=child.id, enabled=True),
+    ]
+
+    response = client.patch(
+        f"/projects/{project_id}/codes/bulk",
+        json=[update.model_dump(exclude_unset=True) for update in request],
+    )
+
+    assert response.status_code == 400, response.text
+    response = client.get(f"/projects/{project_id}/codes/{child.id}")
+    assert CodeRead.model_validate(response.json()).name == "Child Code"
 
 
 def test_update_codes_bulk_disabling_a_code_disables_its_descendants(

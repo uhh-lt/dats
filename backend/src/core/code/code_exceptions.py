@@ -13,3 +13,15 @@ class SystemCodeConflictError(Exception):
             f"The system code '{name}' cannot be created in project {project_id}: "
             f"{reason}"
         )
+
+
+@exception_handler(status.HTTP_400_BAD_REQUEST)
+class CodeParentCycleError(Exception):
+    """Raised when a code would become its own ancestor: its parent is the code
+    itself or one of its descendants."""
+
+    def __init__(self, code_id: int) -> None:
+        super().__init__(
+            f"Code {code_id} cannot be below itself: its parent is the code or one "
+            "of its descendants."
+        )
