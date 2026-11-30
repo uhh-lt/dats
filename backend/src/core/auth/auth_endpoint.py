@@ -40,7 +40,6 @@ from core.user.user_dto import (
     UserRead,
 )
 from core.user.user_orm import UserORM
-from repos.db.sql_exceptions import NoSuchElementError
 from repos.mail_repo import MailRepo
 
 CONTENT_PATH = re.compile(r"/content/projects/([0-9]+)/")
@@ -65,17 +64,7 @@ def register(
     user: UserCreate,
     background_tasks: BackgroundTasks,
 ) -> UserRead:
-    try:
-        db_user = crud_user.read_by_email(db, email=user.email)
-    except NoSuchElementError:
-        db_user = None
-
-    if db_user:
-        raise HTTPException(
-            status_code=400,
-            detail="The user with this username already exists in the system.",
-        )
-
+    # an existing email violates the unique constraint (409)
     db_user = crud_user.create(db=db, create_dto=user)
     background_tasks.add_task(
         MailRepo().send_welcome_mail,

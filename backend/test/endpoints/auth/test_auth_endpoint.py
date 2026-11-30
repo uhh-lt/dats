@@ -35,6 +35,28 @@ def test_login_as_virtual_user_is_rejected(
 
 
 # ===========================================================================
+# REGISTER (PUT /authentication/register) TESTS
+# ===========================================================================
+
+
+def test_register_with_an_existing_email_is_a_conflict(
+    client: TestClient, test_user: UserORM
+):
+    """The email of a user is unique, so registering it again is a conflict (409)."""
+    response = client.put(
+        "/authentication/register",
+        json={
+            "email": test_user.email,
+            "first_name": "Second",
+            "last_name": "Account",
+            "password": "a-long-enough-password",
+        },
+    )
+
+    assert response.status_code == 409, response.text
+
+
+# ===========================================================================
 # CONTENT (GET /authentication/content) TESTS
 # ===========================================================================
 

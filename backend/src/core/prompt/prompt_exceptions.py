@@ -1,7 +1,19 @@
 from fastapi import status
 
+from common.common_exceptions import NotFoundError
 from common.exception_handler import exception_handler
 from core.prompt.prompt_enum import TaskType
+
+
+class PromptSelectionNotInProjectError(NotFoundError):
+    """Raised when a prompt selects codes, tags or metadata fields that are not in
+    the project (404, as every id the route reads)."""
+
+    def __init__(self, project_id: int, selections: list[str]) -> None:
+        super().__init__(
+            f"The prompt selects {', '.join(selections)}, which do not belong to "
+            f"project {project_id}."
+        )
 
 
 @exception_handler(status.HTTP_400_BAD_REQUEST)

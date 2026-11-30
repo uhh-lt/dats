@@ -10,7 +10,7 @@ class LanguageNotSupportedError(Exception):
         )
 
 
-@exception_handler(status.HTTP_406_NOT_ACCEPTABLE)
+@exception_handler(status.HTTP_400_BAD_REQUEST)
 class UnsupportedMimeTypeError(Exception):
     def __init__(self, mime_type: str | None) -> None:
         if mime_type is None:
@@ -83,3 +83,12 @@ class SourceDocumentSelectionError(Exception):
 
     def __init__(self, reason: str) -> None:
         super().__init__(f"Invalid document selection: {reason}")
+
+
+@exception_handler(status.HTTP_422_UNPROCESSABLE_ENTITY)
+class InvalidProcessingSettingsError(Exception):
+    """Raised when the settings form field of an upload is no valid
+    ProcessingSettings JSON (a malformed request, 422)."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Invalid settings: {reason}")

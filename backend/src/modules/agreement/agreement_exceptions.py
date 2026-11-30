@@ -1,11 +1,9 @@
-from fastapi import status
-
-from common.exception_handler import exception_handler
+from common.common_exceptions import NotFoundError
 
 
-@exception_handler(status.HTTP_400_BAD_REQUEST)
-class AgreementAnnotatorsNotInProjectError(Exception):
-    """Raised when an agreement evaluation references annotators outside the project."""
+class AgreementAnnotatorsNotInProjectError(NotFoundError):
+    """Raised when an agreement evaluation references annotators outside the
+    project (404, as every id the route reads that is not in the project)."""
 
     def __init__(self, project_id: int, user_ids: list[int]) -> None:
         super().__init__(

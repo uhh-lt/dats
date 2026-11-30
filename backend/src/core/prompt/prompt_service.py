@@ -45,6 +45,7 @@ from core.prompt.prompt_exceptions import (
     InvalidPromptExampleError,
     InvalidPromptPreviewError,
     PromptMismatchError,
+    PromptSelectionNotInProjectError,
 )
 from core.prompt.prompt_renderer import PromptRenderer
 from core.prompt.prompt_specs import (
@@ -529,9 +530,8 @@ class PromptService(metaclass=SingletonMeta):
             ),
         ]
         if foreign:
-            raise InvalidPromptError(
-                f"The prompt selects {', '.join(foreign)}, which do not belong to "
-                f"project {project_id}."
+            raise PromptSelectionNotInProjectError(
+                project_id=project_id, selections=foreign
             )
 
         # 2) the examples fit the task and are shown

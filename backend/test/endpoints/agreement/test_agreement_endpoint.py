@@ -644,7 +644,7 @@ def test_compute_agreement_rejects_unknown_document_or_code(
 def test_compute_agreement_rejects_annotator_outside_the_project(
     client: TestClient, agreement_project: AgreementProject, side: str
 ) -> None:
-    """An existing user who is no member of the project is rejected with 400."""
+    """An existing user who is no member of the project is not found (404)."""
     p = agreement_project
     outsider_id = p["outsider_user"].id
     params = _params(p, SPAN_WORDS).model_copy(update={side: outsider_id})
@@ -652,21 +652,21 @@ def test_compute_agreement_rejects_annotator_outside_the_project(
         f"/projects/{p['project'].id}/agreements",
         json=params.model_dump(mode="json"),
     )
-    assert response.status_code == 400, response.text
+    assert response.status_code == 404, response.text
     assert str(outsider_id) in response.text
 
 
 def test_compute_agreement_rejects_unknown_annotator_like_an_outsider(
     client: TestClient, agreement_project: AgreementProject
 ) -> None:
-    """A user ID that does not exist gets the same 400, so IDs cannot be probed."""
+    """A user ID that does not exist gets the same 404, so IDs cannot be probed."""
     p = agreement_project
     params = _params(p, SPAN_WORDS).model_copy(update={"compared_user_id": 777777})
     response = client.post(
         f"/projects/{p['project'].id}/agreements",
         json=params.model_dump(mode="json"),
     )
-    assert response.status_code == 400, response.text
+    assert response.status_code == 404, response.text
     assert "777777" in response.text
 
 
@@ -805,7 +805,7 @@ def test_export_agreement_counts_rejects_project_of_other_users(
 def test_export_agreement_counts_rejects_annotator_outside_the_project(
     client: TestClient, agreement_project: AgreementProject
 ) -> None:
-    """The CSV holds annotator names, so a non-member is rejected (400) before export."""
+    """The CSV holds annotator names, so a non-member is not found (404) before export."""
     p = agreement_project
     params = _export_params(p).model_copy(
         update={"compared_user_id": p["outsider_user"].id}
@@ -814,7 +814,7 @@ def test_export_agreement_counts_rejects_annotator_outside_the_project(
         f"/projects/{p['project'].id}/agreements/export",
         json=params.model_dump(mode="json"),
     )
-    assert response.status_code == 400, response.text
+    assert response.status_code == 404, response.text
     assert "Outside" not in response.text
 
 

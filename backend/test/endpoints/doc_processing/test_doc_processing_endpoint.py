@@ -136,7 +136,7 @@ def test_upload_with_unsupported_file_stores_nothing(client: TestClient, test_pr
         data={"settings": SETTINGS_JSON},
         files=[supported, unsupported],
     )
-    assert response.status_code == 406, response.text
+    assert response.status_code == 400, response.text
 
     # 2. no file and no source document remain
     assert list(FilesystemRepo().root_dir.rglob("supported.txt")) == []
@@ -157,6 +157,29 @@ def test_upload_with_unsupported_file_stores_nothing(client: TestClient, test_pr
     )
     assert response.status_code == 200, response.text
     assert response.json() == 1
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        # no JSON at all
+        pytest.param("not json", id="no-json"),
+        # JSON whose field has the wrong type
+        pytest.param('{"pages_per_chunk": "many"}', id="wrong-type"),
+    ],
+)
+def test_upload_with_malformed_settings_is_unprocessable(
+    client: TestClient, test_project, settings: str
+):
+    """The settings form field must be valid ProcessingSettings JSON (422)."""
+    response = client.post(
+        f"/projects/{test_project.id}/doc-processing/upload",
+        data={"settings": settings},
+        files=[("uploaded_files", ("test.txt", b"hello world", "text/plain"))],
+    )
+
+    assert response.status_code == 422, response.text
+    assert "Invalid settings" in response.text
 
 
 def test_upload_of_an_existing_filename_fails_and_stages_nothing(

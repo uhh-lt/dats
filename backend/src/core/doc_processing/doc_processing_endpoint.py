@@ -1,4 +1,5 @@
-from fastapi import File, Form, HTTPException, UploadFile
+from fastapi import File, Form, UploadFile
+from pydantic import ValidationError
 
 from common.dependencies import DBSession
 from common.doc_type_enum import DocType
@@ -13,6 +14,7 @@ from core.doc_processing.doc_processing_dto import (
     SdocHealthSearchRequest,
     SourceDocumentStatusSimple,
 )
+from core.doc_processing.doc_processing_exceptions import InvalidProcessingSettingsError
 from core.doc_processing.doc_processing_service import DocProcessingService
 from systems.artefact_system.artefact_dto import ProcessingSettings
 from systems.artefact_system.source_document_step_status_crud import (
@@ -104,8 +106,8 @@ def upload(
 ) -> int:
     try:
         settings_obj = ProcessingSettings.model_validate_json(settings)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid settings: {e}")
+    except ValidationError as e:
+        raise InvalidProcessingSettingsError(reason=str(e))
     jobs = DocProcessingService().start_preprocessing(
         db=db,
         project_id=project_id,

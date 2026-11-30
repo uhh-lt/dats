@@ -571,30 +571,6 @@ def _selection(project: PromptProject, key: str) -> dict[str, object]:
             "does not support few-shot examples",
             id="examples-in-tagging",
         ),
-        # Codes must belong to the prompt's project.
-        pytest.param(
-            TaskType.ANNOTATION,
-            SPAN_V1_PROMPT,
-            "outsider-code",
-            "which do not belong to project",
-            id="outsider-code",
-        ),
-        # Tags must belong to the prompt's project.
-        pytest.param(
-            TaskType.TAGGING,
-            TAGGING_PROMPT,
-            "outsider-tag",
-            "which do not belong to project",
-            id="outsider-tag",
-        ),
-        # The spans of examples must show codes of the prompt's project.
-        pytest.param(
-            TaskType.ANNOTATION,
-            SPAN_V2_PROMPT,
-            "outsider-example",
-            "which do not belong to project",
-            id="outsider-example-code",
-        ),
     ],
 )
 def test_create_prompt_rejects_invalid_blocks_and_selections(
@@ -619,6 +595,50 @@ def test_create_prompt_rejects_invalid_blocks_and_selections(
     response = _put_prompt(client, project["project"].id, create_dto)
     assert response.status_code == 400, response.text
     assert expected_fragment in response.text
+
+
+@pytest.mark.parametrize(
+    "task_type,text,selection",
+    [
+        # Codes must belong to the prompt's project.
+        pytest.param(
+            TaskType.ANNOTATION, SPAN_V1_PROMPT, "outsider-code", id="outsider-code"
+        ),
+        # Tags must belong to the prompt's project.
+        pytest.param(
+            TaskType.TAGGING, TAGGING_PROMPT, "outsider-tag", id="outsider-tag"
+        ),
+        # The spans of examples must show codes of the prompt's project.
+        pytest.param(
+            TaskType.ANNOTATION,
+            SPAN_V2_PROMPT,
+            "outsider-example",
+            id="outsider-example-code",
+        ),
+    ],
+)
+def test_create_prompt_with_a_selection_of_another_project_is_not_found(
+    client: TestClient,
+    prompt_project: PromptProject,
+    task_type: TaskType,
+    text: str,
+    selection: str,
+) -> None:
+    """Codes, tags and example codes outside the prompt's project are not found
+    in it (HTTP 404), like every id a route reads."""
+    project = prompt_project
+    create_dto = PromptCreate.model_validate(
+        {
+            "name": "New prompt",
+            "task_type": task_type,
+            "language": PromptLanguage.EN,
+            "text": text,
+            **_selection(project, selection),
+        }
+    )
+    response = _put_prompt(client, project["project"].id, create_dto)
+    assert response.status_code == 404, response.text
+    assert "which do not belong to project" in response.text
 
 
 def test_create_prompt_rejects_a_duplicate_name(
