@@ -17,12 +17,12 @@ NONE_FILTER_ID = -1
 
 
 def filter_id(operator: str, value: object) -> int:
-    """The id of a filter value (an int or a string of decimal digits); any other
-    value is a client error (400)."""
+    """The id of a filter value (an int, or a string of decimal digits with at most
+    one leading minus sign); any other value is a client error (400)."""
     if isinstance(value, bool) or not isinstance(value, (int, str)):
         raise InvalidFilterValueError(operator, "an id (int or str)", value)
     if isinstance(value, str):
-        if not value.lstrip("-").isdecimal():
+        if not value.removeprefix("-").isdecimal():
             raise InvalidFilterValueError(operator, "an id of digits", value)
         return int(value)
     return value

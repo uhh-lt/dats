@@ -880,6 +880,14 @@ def test_memo_search_created_updated_columns_support_date_filter_operators(
             r"Invalid value type for IDOperator \(requires an id of digits\)",
             id="user-id-non-numeric-str",
         ),
+        # IDOperator accepts at most one leading minus sign.
+        pytest.param(
+            MemoColumns.USER_ID,
+            IDOperator.EQUALS,
+            "--1",
+            r"Invalid value type for IDOperator \(requires an id of digits\)",
+            id="user-id-double-minus",
+        ),
         # AttachedObjectOperator rejects a non-pair value.
         pytest.param(
             MemoColumns.ATTACHED_OBJECT_ID,
@@ -2480,6 +2488,22 @@ def test_annotation_rows_filter_expressions_combine_with_and_or_logic(
             r"Invalid value type for IDListRecursiveOperator \(requires an id of digits\)",
             id="code-idlr-recursive-non-numeric",
         ),
+        # IDListOperator accepts at most one leading minus sign.
+        pytest.param(
+            "TAG_ID_LIST_RECURSIVE",
+            IDListRecursiveOperator.CONTAINS,
+            "--1",
+            r"Invalid value type for IDListOperator \(requires an id of digits\)",
+            id="tag-idlr-double-minus",
+        ),
+        # The recursive operator checks every id of a list value the same way.
+        pytest.param(
+            "CODE_ID_LIST_RECURSIVE",
+            IDListRecursiveOperator.CONTAINS_RECURSIVE,
+            ["--1"],
+            r"Invalid value type for IDListRecursiveOperator \(requires an id of digits\)",
+            id="code-idlr-recursive-list-double-minus",
+        ),
     ],
 )
 def test_annotation_search_rejects_wrong_typed_filter_values_with_400(
@@ -2504,6 +2528,53 @@ def test_annotation_search_rejects_wrong_typed_filter_values_with_400(
     )
     response = client.post(
         _url(url, search_project["project"].id), json=request.model_dump(mode="json")
+    )
+    assert response.status_code == 400, response.text
+    assert re.search(match, response.text), response.text
+
+
+@pytest.mark.parametrize(
+    "column_name,operator,match",
+    [
+        # The ID operator checks a condition of a nested filter.
+        pytest.param(
+            "USER_ID",
+            IDOperator.EQUALS,
+            r"IDOperator \(requires an id of digits\)",
+            id="user-id",
+        ),
+        # The recursive operator resolves the ids of a nested filter too.
+        pytest.param(
+            "CODE_ID_LIST_RECURSIVE",
+            IDListRecursiveOperator.CONTAINS_RECURSIVE,
+            r"IDListRecursiveOperator \(requires an id of digits\)",
+            id="code-idlr-recursive",
+        ),
+    ],
+)
+def test_annotation_search_rejects_an_invalid_id_in_a_nested_filter_with_400(
+    client: TestClient, search_project, column_name, operator, match
+):
+    """An id that is no number ("--1") is a 400 also inside a nested filter."""
+    column = getattr(SpanColumns, column_name)
+    request = QueryRequest(
+        search_query="",
+        filter=make_filter_tree(
+            [
+                Filter(
+                    id="nested",
+                    logic_operator=LogicalOperator.or_,
+                    items=[make_filter_expr("e1", column, operator, "--1")],
+                )
+            ]
+        ),
+        sorts=[],
+        page_number=0,
+        page_size=20,
+    )
+    response = client.post(
+        _url(SPAN_URL, search_project["project"].id),
+        json=request.model_dump(mode="json"),
     )
     assert response.status_code == 400, response.text
     assert re.search(match, response.text), response.text
