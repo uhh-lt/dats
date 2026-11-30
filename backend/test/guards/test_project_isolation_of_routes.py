@@ -36,8 +36,9 @@ ROUTES_OUTSIDE_PROJECTS = {
     "HEAD /openapi.json",
     "GET /redoc",
     "HEAD /redoc",
-    # authentication; /content checks the membership for the file of a project
-    "GET /authentication/content",
+    # authentication; /check-content-access checks the membership for the file of
+    # a project
+    "GET /authentication/check-content-access",
     "POST /authentication/login",
     "POST /authentication/logout",
     "GET /authentication/oidc/callback",

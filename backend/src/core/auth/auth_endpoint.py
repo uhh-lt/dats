@@ -80,11 +80,11 @@ def register(
 
 
 @router.get(
-    "/content",
+    "/check-content-access",
     response_model=None,
     summary="Returns success if the user can access the content",
 )
-def auth_content(
+def check_content_access(
     request: Request,
     db: DBSession,
     user: UserORM = Depends(get_current_user_from_cookie),

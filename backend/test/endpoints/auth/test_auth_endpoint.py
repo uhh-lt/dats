@@ -57,7 +57,7 @@ def test_register_with_an_existing_email_is_a_conflict(
 
 
 # ===========================================================================
-# CONTENT (GET /authentication/content) TESTS
+# CONTENT (GET /authentication/check-content-access) TESTS
 # ===========================================================================
 
 # --- A. virtual users ---------------------------------------------------------
@@ -78,7 +78,7 @@ def test_content_auth_rejects_virtual_user_api_key(
     key_name: str,
     expected_status: int,
 ):
-    """`/authentication/content` authenticates by the cookie with the real token
+    """`/authentication/check-content-access` authenticates by the cookie with the real token
     resolution (the test clients' header auth only replaces the bearer
     dependency), which rejects every token of a virtual user."""
     api_key: str = virtual_user_project[key_name]  # type: ignore[literal-required]
@@ -86,7 +86,7 @@ def test_content_auth_rejects_virtual_user_api_key(
     client.cookies.set("Authorization", api_key)
 
     response = client.get(
-        "/authentication/content",
+        "/authentication/check-content-access",
         headers={"X-Original-URI": f"/content/projects/{project_id}/sdocs/1/a.txt"},
     )
 
@@ -94,7 +94,7 @@ def test_content_auth_rejects_virtual_user_api_key(
 
 
 # --- B. content paths --------------------------------------------------------
-# nginx asks `/authentication/content` with the raw request URI
+# nginx asks `/authentication/check-content-access` with the raw request URI
 # (`X-Original-URI`) before it serves a file below `/content/`. Only the files
 # of the user's own projects are served; every other path is denied with 403
 # (nginx `auth_request` treats any status but 2xx, 401 and 403 as an error).
@@ -140,7 +140,7 @@ def test_content_auth_serves_only_own_project_files(
     uri_template: str,
     expected_status: int,
 ):
-    """`/authentication/content` allows exactly the paths below
+    """`/authentication/check-content-access` allows exactly the paths below
     `/content/projects/<id>/` of a project of the user."""
     uri = uri_template.format(
         own=virtual_user_project["project"].id,
@@ -148,7 +148,9 @@ def test_content_auth_serves_only_own_project_files(
     )
     client.cookies.set("Authorization", virtual_user_project["user_api_key"])
 
-    response = client.get("/authentication/content", headers={"X-Original-URI": uri})
+    response = client.get(
+        "/authentication/check-content-access", headers={"X-Original-URI": uri}
+    )
 
     assert response.status_code == expected_status, response.text
 
@@ -159,7 +161,7 @@ def test_content_auth_denies_request_without_original_uri(
     """Without the `X-Original-URI` header nginx sets, nothing is allowed."""
     client.cookies.set("Authorization", virtual_user_project["user_api_key"])
 
-    response = client.get("/authentication/content")
+    response = client.get("/authentication/check-content-access")
 
     assert response.status_code == 403, response.text
 

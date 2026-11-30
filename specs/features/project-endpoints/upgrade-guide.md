@@ -18,6 +18,8 @@ SELECT id, user_id, memo_id FROM objecthandle WHERE user_id IS NOT NULL OR memo_
 
 Every path changes against `main`, and several methods do: the routes of a project's data live below `/projects/{project_id}/` (for example `/projects/{project_id}/span-annotations` for `/span`), the others below `/users/me`, `/authentication`, `/info`, `/heartbeat` and `/projects`. There are no compatibility routes: deploy the frontend and the backend together, and regenerate external clients. The complete lists of the routes are the two OpenAPI schemas, `frontend/src/openapi.json` on `main` (275 operations) and in the release (261 operations). The tables below name what a client must know beyond the new paths.
 
+The proxy checks the access to a project's files with `GET /authentication/check-content-access` (was `GET /authentication/content`): deploy the proxy config (`docker/configs/frontend/nginx.conf`, or your own copy of it) together with the backend, else every file below `/content/` is refused.
+
 ### Removed routes
 
 The paths of `main`:

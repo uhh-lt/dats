@@ -287,11 +287,11 @@
         }
       }
     },
-    "/authentication/content": {
+    "/authentication/check-content-access": {
       "get": {
         "tags": ["authentication"],
         "summary": "Returns success if the user can access the content",
-        "operationId": "auth_content",
+        "operationId": "check_content_access",
         "parameters": [
           {
             "name": "x-original-uri",
