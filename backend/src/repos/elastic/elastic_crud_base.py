@@ -8,8 +8,14 @@ from repos.elastic.elastic_dto_base import (
     ElasticSearchModelBase,
     PaginatedElasticSearchHits,
 )
-from repos.elastic.elastic_exceptions import NoSuchObjectInElasticSearchError
+from repos.elastic.elastic_exceptions import (
+    ElasticSearchWindowError,
+    NoSuchObjectInElasticSearchError,
+)
 from repos.elastic.elastic_index_base import IndexBase
+
+# the hits Elasticsearch pages through (index.max_result_window, its default)
+ES_RESULT_WINDOW = 10000
 
 ModelDTOType = TypeVar("ModelDTOType", bound=ElasticSearchModelBase)
 CreateDTOType = TypeVar("CreateDTOType", bound=ElasticSearchModelBase)
@@ -180,12 +186,11 @@ class ElasticCRUDBase(Generic[IndexType, ModelDTOType, CreateDTOType, UpdateDTOT
         if query is None or len(query) < 1:
             raise ValueError("Query DSL object must not be None or empty!")
 
-        if isinstance(limit, int) and (limit > 10000 or limit < 1):
-            raise ValueError("Limit must be a positive Integer smaller than 10000!")
-        elif isinstance(skip, int) and (skip > 10000):
-            raise ValueError(
-                "Skip must be a zero or positive Integer smaller than 10000!"
-            )
+        if isinstance(limit, int) and limit < 1:
+            raise ValueError("Limit must be a positive Integer!")
+        if (limit or 0) + (skip or 0) > ES_RESULT_WINDOW:
+            # a page beyond the window is a client error (400)
+            raise ElasticSearchWindowError(window=ES_RESULT_WINDOW)
 
         if limit is None or skip is None:
             # use scroll api

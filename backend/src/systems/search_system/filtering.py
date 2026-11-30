@@ -20,6 +20,7 @@ from systems.search_system.filtering_operators import (
     NumberOperator,
     SpanAnnotationOperator,
     StringOperator,
+    filter_id,
 )
 from systems.search_system.search_system_exceptions import (
     FilterValueNotFoundError,
@@ -374,10 +375,8 @@ def resolve_recursive_filter(
                         expr.column,
                     )
 
-                if isinstance(expr.value, str):
-                    parent_ids = [int(expr.value)]
-                elif isinstance(expr.value, int):
-                    parent_ids = [int(expr.value)]
+                if isinstance(expr.value, (str, int)):
+                    parent_ids = [filter_id("IDListRecursiveOperator", expr.value)]
                 elif isinstance(expr.value, list):
                     parent_ids = []
                     for v in expr.value:
@@ -387,7 +386,7 @@ def resolve_recursive_filter(
                                 "flat list[str] or list[int]",
                                 expr.value,
                             )
-                        parent_ids.append(int(v))
+                        parent_ids.append(filter_id("IDListRecursiveOperator", v))
                 else:
                     parent_ids = []
 

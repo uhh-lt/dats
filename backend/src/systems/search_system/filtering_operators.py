@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import cast
 
-from sqlalchemy import and_, not_
+from sqlalchemy import Integer, and_, not_
 from sqlalchemy.orm import QueryableAttribute
 
 from core.memo.memo_enum import AttachedObjectType
@@ -14,6 +14,18 @@ FilterValue = bool | str | int | list[str] | list[list[str]]
 
 # the id the frontend's value selectors send for "None"
 NONE_FILTER_ID = -1
+
+
+def filter_id(operator: str, value: object) -> int:
+    """The id of a filter value (an int or a string of decimal digits); any other
+    value is a client error (400)."""
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise InvalidFilterValueError(operator, "an id (int or str)", value)
+    if isinstance(value, str):
+        if not value.lstrip("-").isdecimal():
+            raise InvalidFilterValueError(operator, "an id of digits", value)
+        return int(value)
+    return value
 
 
 class FilterValueType(Enum):
@@ -102,6 +114,9 @@ class IDOperator(Enum):
     ):
         if not isinstance(value, (int, str)):
             raise InvalidFilterValueError("IDOperator", "int or str", value)
+        if isinstance(value, str) and isinstance(column.type, Integer):
+            # a string id of an integer column, as the frontend's selectors send it
+            value = filter_id("IDOperator", value)
 
         match self:
             case IDOperator.EQUALS:
@@ -232,31 +247,25 @@ class IDListOperator(Enum):
             raise InvalidFilterValueError(  # pyright: ignore[reportUnreachable]
                 "IDListOperator", "str, list[str], or int", value
             )
-        if isinstance(value, list) and len(value) > 0 and not isinstance(value[0], str):
-            raise InvalidFilterValueError("IDListOperator", "list[str]", value)
+        # one id per condition: a list value is a client error (400)
+        id = filter_id("IDListOperator", value)
 
-        # value should be str | list[str]
         if isinstance(column, tuple):
-            if isinstance(value, (str, int)) and (len(column) == 2):
-                # Column is tuple of ORMs, e.g. (SourceDocumentORM.tags, TagORM.id)
-                match self:
-                    case IDListOperator.CONTAINS:
-                        return column[0].any(column[1] == int(value))
-                    case IDListOperator.NOT_CONTAINS:
-                        return not_(column[0].any(column[1] == int(value)))
-            else:
-                raise ValueError("Invalid column or value for IDListOperator!")
+            if len(column) != 2:
+                raise ValueError("Invalid column for IDListOperator!")
+            # Column is tuple of ORMs, e.g. (SourceDocumentORM.tags, TagORM.id)
+            match self:
+                case IDListOperator.CONTAINS:
+                    return column[0].any(column[1] == id)
+                case IDListOperator.NOT_CONTAINS:
+                    return not_(column[0].any(column[1] == id))
 
-        else:
-            if isinstance(value, list):
-                raise ValueError("Invalid value for IDListOperator!")
-            else:
-                # Column is aggregated list of IDs, e.g. subquery_dict.CODE_ID_LIST_RECURSIVE
-                match self:
-                    case IDListOperator.CONTAINS:
-                        return column.contains([int(value)])
-                    case IDListOperator.NOT_CONTAINS:
-                        return not_(column.contains([int(value)]))
+        # Column is aggregated list of IDs, e.g. subquery_dict.CODE_ID_LIST_RECURSIVE
+        match self:
+            case IDListOperator.CONTAINS:
+                return column.contains([id])
+            case IDListOperator.NOT_CONTAINS:
+                return not_(column.contains([id]))
 
 
 class IDListRecursiveOperator(Enum):
@@ -280,12 +289,7 @@ class IDListRecursiveOperator(Enum):
                     raise InvalidFilterValueError(
                         "IDListRecursiveOperator", "flat list[str] or list[int]", value
                     )
-                if isinstance(v, (str, int)):
-                    resolved_ints.append(int(v))
-                else:
-                    raise InvalidFilterValueError(
-                        "IDListRecursiveOperator", "str or int", v
-                    )
+                resolved_ints.append(filter_id("IDListRecursiveOperator", v))
 
             if isinstance(column, tuple):
                 if len(column) == 2:

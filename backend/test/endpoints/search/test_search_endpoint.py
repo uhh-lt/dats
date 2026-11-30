@@ -872,6 +872,14 @@ def test_memo_search_created_updated_columns_support_date_filter_operators(
             r"Invalid value type for IDOperator \(requires int or str\)",
             id="user-id-non-int-str",
         ),
+        # IDOperator rejects a string that is no id on an integer column.
+        pytest.param(
+            MemoColumns.USER_ID,
+            IDOperator.EQUALS,
+            "abc",
+            r"Invalid value type for IDOperator \(requires an id of digits\)",
+            id="user-id-non-numeric-str",
+        ),
         # AttachedObjectOperator rejects a non-pair value.
         pytest.param(
             MemoColumns.ATTACHED_OBJECT_ID,
@@ -2429,7 +2437,7 @@ def test_annotation_rows_filter_expressions_combine_with_and_or_logic(
             "CODE_ID_LIST_RECURSIVE",
             IDListRecursiveOperator.CONTAINS,
             [["1"]],
-            r"Invalid value type for IDListOperator \(requires list\[str\]\)",
+            r"Invalid value type for IDListOperator \(requires an id \(int or str\)\)",
             id="code-idlr-nested-list",
         ),
         # IDListRecursiveOperator rejects a nested-list value.
@@ -2437,7 +2445,7 @@ def test_annotation_rows_filter_expressions_combine_with_and_or_logic(
             "TAG_ID_LIST_RECURSIVE",
             IDListRecursiveOperator.CONTAINS,
             [["1"]],
-            r"Invalid value type for IDListOperator \(requires list\[str\]\)",
+            r"Invalid value type for IDListOperator \(requires an id \(int or str\)\)",
             id="tag-idlr-nested-list",
         ),
         # IDListRecursiveOperator rejects a nested-list value.
@@ -2445,8 +2453,32 @@ def test_annotation_rows_filter_expressions_combine_with_and_or_logic(
             "FOLDER_ID_LIST_RECURSIVE",
             IDListRecursiveOperator.CONTAINS,
             [["1"]],
-            r"Invalid value type for IDListOperator \(requires list\[str\]\)",
+            r"Invalid value type for IDListOperator \(requires an id \(int or str\)\)",
             id="folder-idlr-nested-list",
+        ),
+        # IDListOperator takes one id per condition, not a list.
+        pytest.param(
+            "CODE_ID_LIST_RECURSIVE",
+            IDListRecursiveOperator.CONTAINS,
+            ["1", "2"],
+            r"Invalid value type for IDListOperator \(requires an id \(int or str\)\)",
+            id="code-idlr-list",
+        ),
+        # IDListOperator rejects an id that is no number.
+        pytest.param(
+            "TAG_ID_LIST_RECURSIVE",
+            IDListRecursiveOperator.CONTAINS,
+            "abc",
+            r"Invalid value type for IDListOperator \(requires an id of digits\)",
+            id="tag-idlr-non-numeric",
+        ),
+        # The recursive operator rejects an id that is no number.
+        pytest.param(
+            "CODE_ID_LIST_RECURSIVE",
+            IDListRecursiveOperator.CONTAINS_RECURSIVE,
+            "abc",
+            r"Invalid value type for IDListRecursiveOperator \(requires an id of digits\)",
+            id="code-idlr-recursive-non-numeric",
         ),
     ],
 )
@@ -3324,6 +3356,28 @@ def test_search_sdocs_without_a_text_query_works_in_a_project_without_features(
     assert response.status_code == 200, response.text
     hits = PaginatedSDocHits.model_validate(response.json())
     assert list(hits.sdocs) == [featureless_project["sdoc"].id]
+
+
+def test_search_sdocs_beyond_the_result_window_is_rejected(
+    client: TestClient, featureless_project: FeaturelessProject
+):
+    """Elasticsearch pages through the first 10000 hits only: a text query for
+    page 100 of 101 hits per page is a client error (400), not a 500."""
+    response = client.post(
+        _url("/search/source-documents", featureless_project["project"].id),
+        json={
+            "search_query": "cat",
+            "expert_mode": False,
+            "highlight": False,
+            "filter": {"id": "root", "logic_operator": "and", "items": []},
+            "sorts": [],
+            "page_number": 100,
+            "page_size": 101,
+        },
+    )
+
+    assert response.status_code == 400, response.text
+    assert "first 10000 hits" in response.text
 
 
 # ===========================================================================
