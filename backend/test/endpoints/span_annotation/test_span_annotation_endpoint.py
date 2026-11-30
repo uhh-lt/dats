@@ -58,6 +58,39 @@ def test_add_span_annotation_if_not_exists(
     assert resp.status_code == 409, resp.text
 
 
+@pytest.mark.parametrize(
+    "bounds",
+    [
+        # a negative character offset
+        pytest.param({"begin": -1}, id="negative-begin"),
+        # a negative token offset
+        pytest.param({"begin_token": -1}, id="negative-begin-token"),
+        # no text
+        pytest.param({"span_text": ""}, id="empty-text"),
+    ],
+)
+def test_add_span_annotation_out_of_bounds_is_malformed(
+    client: TestClient, project_with_span_annotation, bounds: dict
+) -> None:
+    """A create has the bounds of the update: offsets of at least 0 and a text,
+    else 422 (an empty range is a broken rule, see below)."""
+    project = project_with_span_annotation["project"]
+    payload = {
+        "begin": 0,
+        "end": 4,
+        "begin_token": 0,
+        "end_token": 1,
+        "span_text": "This",
+        "code_id": project_with_span_annotation["code"].id,
+        "sdoc_id": project_with_span_annotation["source_document"].id,
+        **bounds,
+    }
+
+    response = client.put(_url(project.id), json=payload)
+
+    assert response.status_code == 422, response.text
+
+
 def test_add_span_annotations_bulk(
     client: TestClient,
     project_with_span_annotation,

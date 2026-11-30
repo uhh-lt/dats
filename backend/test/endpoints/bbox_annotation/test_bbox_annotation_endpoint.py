@@ -58,6 +58,38 @@ def test_create_bbox_annotation(
 
 
 @pytest.mark.parametrize(
+    "bounds",
+    [
+        # a negative coordinate
+        pytest.param({"x_min": -1}, id="negative-x-min"),
+        # a box whose left edge lies right of its right edge
+        pytest.param({"x_min": 20, "x_max": 15}, id="x-min-above-x-max"),
+        # a box whose top edge lies below its bottom edge
+        pytest.param({"y_min": 20, "y_max": 16}, id="y-min-above-y-max"),
+    ],
+)
+def test_create_bbox_annotation_out_of_bounds_is_malformed(
+    client: TestClient, project_with_bbox_annotation, bounds: dict
+) -> None:
+    """A create has the bounds of the update: coordinates of at least 0 and a
+    minimum not above the maximum, else 422."""
+    project = project_with_bbox_annotation["project"]
+    payload = {
+        "x_min": 11,
+        "x_max": 15,
+        "y_min": 12,
+        "y_max": 16,
+        "code_id": project_with_bbox_annotation["code"].id,
+        "sdoc_id": project_with_bbox_annotation["source_document"].id,
+        **bounds,
+    }
+
+    response = client.put(_url(project.id), json=payload)
+
+    assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize(
     "foreign_key",
     [
         # the code belongs to the other project of the user

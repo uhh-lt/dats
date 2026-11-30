@@ -38,6 +38,13 @@ class SentenceAnnotationCreateIntern(SentenceAnnotationBaseDTO):
 
 
 class SentenceAnnotationCreate(SentenceAnnotationBaseDTO):
+    # the bounds of SentenceAnnotationUpdate
+    sentence_id_start: int = Field(
+        ge=0, description="Start sentence ID of the SentenceAnnotation"
+    )
+    sentence_id_end: int = Field(
+        ge=0, description="End sentence ID of the SentenceAnnotation"
+    )
     code_id: int = Field(description="Code the SentenceAnnotation refers to")
     sdoc_id: int = Field(description="SourceDocument the SentenceAnnotation refers to")
     source_annotation_id: int | None = Field(

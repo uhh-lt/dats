@@ -37,7 +37,15 @@ class SpanAnnotationCreateIntern(SpanAnnotationBaseDTO):
 
 
 class SpanAnnotationCreate(SpanAnnotationBaseDTO):
-    span_text: str = Field(description="The SpanText the SpanAnnotation spans.")
+    # the bounds of SpanAnnotationUpdate; an empty range is a broken rule of the
+    # service (EmptySpanAnnotationError, 400)
+    begin: int = Field(ge=0, description="Begin of the SpanAnnotation in characters")
+    end: int = Field(ge=0, description="End of the SpanAnnotation in characters")
+    begin_token: int = Field(ge=0, description="Begin of the SpanAnnotation in tokens")
+    end_token: int = Field(ge=0, description="End of the SpanAnnotation in tokens")
+    span_text: str = Field(
+        min_length=1, description="The SpanText the SpanAnnotation spans."
+    )
     code_id: int = Field(description="Code the SpanAnnotation refers to")
     sdoc_id: int = Field(description="SourceDocument the SpanAnnotation refers to")
     source_annotation_id: int | None = Field(

@@ -52,6 +52,36 @@ def test_add_sentence_annotation(client: TestClient, project_with_sdoc_and_code)
     assert sentence.sdoc_id == sdoc.id
 
 
+@pytest.mark.parametrize(
+    "bounds",
+    [
+        # a negative start
+        pytest.param({"sentence_id_start": -1}, id="negative-start"),
+        # a negative end
+        pytest.param(
+            {"sentence_id_start": 0, "sentence_id_end": -1}, id="negative-end"
+        ),
+    ],
+)
+def test_add_sentence_annotation_out_of_bounds_is_malformed(
+    client: TestClient, project_with_sdoc_and_code, bounds: dict
+):
+    """A create has the bounds of the update: sentence ids of at least 0, else
+    422."""
+    project = project_with_sdoc_and_code["project"]
+    payload = {
+        "sentence_id_start": 0,
+        "sentence_id_end": 1,
+        "code_id": project_with_sdoc_and_code["code"].id,
+        "sdoc_id": project_with_sdoc_and_code["source_document"].id,
+        **bounds,
+    }
+
+    response = client.put(_route(project.id), json=payload)
+
+    assert response.status_code == 422, response.text
+
+
 def test_add_sentence_annotation_attached_not_existing(
     client: TestClient, test_project: ProjectORM
 ):

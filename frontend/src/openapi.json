@@ -11261,21 +11261,25 @@
         "properties": {
           "x_min": {
             "type": "integer",
+            "minimum": 0,
             "title": "X Min",
             "description": "Absolute x_min coordinate of the BBoxAnnotation"
           },
           "x_max": {
             "type": "integer",
+            "minimum": 0,
             "title": "X Max",
             "description": "Absolute x_max coordinate of the BBoxAnnotation"
           },
           "y_min": {
             "type": "integer",
+            "minimum": 0,
             "title": "Y Min",
             "description": "Absolute y_min coordinate of the BBoxAnnotation"
           },
           "y_max": {
             "type": "integer",
+            "minimum": 0,
             "title": "Y Max",
             "description": "Absolute y_max coordinate of the BBoxAnnotation"
           },
@@ -19102,11 +19106,13 @@
         "properties": {
           "sentence_id_start": {
             "type": "integer",
+            "minimum": 0,
             "title": "Sentence Id Start",
             "description": "Start sentence ID of the SentenceAnnotation"
           },
           "sentence_id_end": {
             "type": "integer",
+            "minimum": 0,
             "title": "Sentence Id End",
             "description": "End sentence ID of the SentenceAnnotation"
           },
@@ -20332,20 +20338,33 @@
       },
       "SpanAnnotationCreate": {
         "properties": {
-          "begin": { "type": "integer", "title": "Begin", "description": "Begin of the SpanAnnotation in characters" },
-          "end": { "type": "integer", "title": "End", "description": "End of the SpanAnnotation in characters" },
+          "begin": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Begin",
+            "description": "Begin of the SpanAnnotation in characters"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "End",
+            "description": "End of the SpanAnnotation in characters"
+          },
           "begin_token": {
             "type": "integer",
+            "minimum": 0,
             "title": "Begin Token",
             "description": "Begin of the SpanAnnotation in tokens"
           },
           "end_token": {
             "type": "integer",
+            "minimum": 0,
             "title": "End Token",
             "description": "End of the SpanAnnotation in tokens"
           },
           "span_text": {
             "type": "string",
+            "minLength": 1,
             "title": "Span Text",
             "description": "The SpanText the SpanAnnotation spans."
           },

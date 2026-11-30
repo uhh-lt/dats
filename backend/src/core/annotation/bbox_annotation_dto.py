@@ -36,6 +36,19 @@ class BBoxAnnotationCreateIntern(BBoxAnnotationBaseDTO):
 
 
 class BBoxAnnotationCreate(BBoxAnnotationBaseDTO):
+    # the bounds of BBoxAnnotationUpdate
+    x_min: int = Field(
+        ge=0, description="Absolute x_min coordinate of the BBoxAnnotation"
+    )
+    x_max: int = Field(
+        ge=0, description="Absolute x_max coordinate of the BBoxAnnotation"
+    )
+    y_min: int = Field(
+        ge=0, description="Absolute y_min coordinate of the BBoxAnnotation"
+    )
+    y_max: int = Field(
+        ge=0, description="Absolute y_max coordinate of the BBoxAnnotation"
+    )
     code_id: int = Field(description="Code the BBoxAnnotation refers to")
     sdoc_id: int = Field(description="SourceDocument the BBoxAnnotation refers to")
     source_annotation_id: int | None = Field(
@@ -49,6 +62,14 @@ class BBoxAnnotationCreate(BBoxAnnotationBaseDTO):
         default=None,
         description="The user the annotation belongs to: the current user (default) or a virtual user of the project",
     )
+
+    @model_validator(mode="after")
+    def validate_box(self):
+        if self.x_min > self.x_max:
+            raise ValueError("x_min must not be larger than x_max.")
+        if self.y_min > self.y_max:
+            raise ValueError("y_min must not be larger than y_max.")
+        return self
 
 
 # Properties for updating
