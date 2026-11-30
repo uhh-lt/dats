@@ -62,3 +62,20 @@ def test_start_perspectives_job_for_an_aspect_of_another_project_is_not_found(
 
     assert response.status_code == 404, response.text
     assert held_jobs.inputs("perspectives") == []
+
+
+def test_start_perspectives_job_after_an_expired_job_starts_it(
+    client: TestClient, tenants_with_an_expired_job: TwoTenants, held_jobs: HeldJobs
+):
+    """The most recent job of "Aspect <p>" is gone from Redis, so no job runs:
+    the new job starts and becomes the aspect's most recent job."""
+    own = tenants_with_an_expired_job["own"]
+    p = own["project"].id
+
+    response = _start(client, p, own["aspect"].id, own["cluster"].id)
+
+    assert response.status_code == 200, response.text
+    job = PerspectivesJobRead.model_validate(response.json())
+    assert len(held_jobs.inputs("perspectives")) == 1
+    aspect = client.get(f"/projects/{p}/perspectives/aspects/{own['aspect'].id}")
+    assert aspect.json()["most_recent_job_id"] == job.job_id

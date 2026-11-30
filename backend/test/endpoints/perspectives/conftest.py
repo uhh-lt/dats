@@ -7,7 +7,11 @@ from common.doc_type_enum import DocType
 from composite_keys_test_utils import TwoTenants, create_two_tenants
 from core.project.project_orm import ProjectORM
 from modules.perspectives.aspect_crud import crud_aspect
-from modules.perspectives.aspect_dto import AspectCreate, PipelineSettings
+from modules.perspectives.aspect_dto import (
+    AspectCreate,
+    AspectUpdateIntern,
+    PipelineSettings,
+)
 from modules.perspectives.aspect_orm import AspectORM
 from modules.perspectives.perspectives_file_crud import (
     MAP_THUMBNAIL_FILENAME,
@@ -81,3 +85,18 @@ def tenants(db_session, test_user, test_project) -> TwoTenants:
     an id of the other project is the only reason a request finds nothing.
     """
     return create_two_tenants(db_session, user=test_user, project=test_project)
+
+
+@pytest.fixture(scope="function")
+def tenants_with_an_expired_job(db_session, tenants: TwoTenants) -> TwoTenants:
+    """The projects of `tenants`, where the most recent job of the own "Aspect <p>"
+    is "expired-job", a job id that Redis no longer holds (its result expired)."""
+    own = tenants["own"]
+    crud_aspect.update(
+        db=db_session,
+        project_id=own["project"].id,
+        id=own["aspect"].id,
+        update_dto=AspectUpdateIntern(most_recent_job_id="expired-job"),
+    )
+    db_session.commit()
+    return tenants

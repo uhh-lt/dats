@@ -1,4 +1,5 @@
 from fastapi import Depends
+from rq.exceptions import NoSuchJobError
 
 from common.dats_event import DATSEvent
 from common.dependencies import DBSession
@@ -39,9 +40,13 @@ def start_perspectives_job(
     aspect_id = perspectives_job.aspect_id
     aspect = crud_aspect.read(db=db, project_id=project_id, id=aspect_id)
 
-    # Check if there is a job running already for this aspect
+    # Check if there is a job running already for this aspect; a job that is gone
+    # from Redis (its result expired) runs no more
     if aspect.most_recent_job_id:
-        most_recent_job = js.get_job(aspect.most_recent_job_id)
+        try:
+            most_recent_job = js.get_job(aspect.most_recent_job_id)
+        except NoSuchJobError:
+            most_recent_job = None
         if (
             most_recent_job
             and JobStatus(most_recent_job.get_status()) in RUNNING_JOB_STATUS
