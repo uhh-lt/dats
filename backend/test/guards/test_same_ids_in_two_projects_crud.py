@@ -244,6 +244,8 @@ def _assert_same_answers(
         for name, answer in alone.items()
         if isinstance(answer, str) and answer.startswith("raises")
     } == {}
+    # an empty answer would hide a row of the twin as well as its absence
+    assert sorted(name for name, answer in alone.items() if not answer) == []
     assert differences(after, alone) == []
     expected_in_twin = {
         name: _in_project(answer, project_id, twin_id)
@@ -292,6 +294,18 @@ PARAMETERS: dict[str, Callable[[TenantRows], Any]] = {
     "steps": lambda rows: [rows["step_status"].step],
     "order_by": lambda rows: [(rows["step_status"].step, SortDirection.ASC)],
     "emails": lambda rows: [rows["virtual_user"].email],
+}
+
+# the reads that answer empty with the rows of the project, so the twin cannot
+# show a leak in them, and why the rows do not change
+UNCHECKED_READS = {
+    "CRUDSearchView.read_last_position": (
+        "a maximum of the copied positions is the same with or without the twin"
+    ),
+    "CRUDDocumentAspect.read_data_by_doctype_with_no_aspect": (
+        'it needs a document with data and "Tag <p>" outside the aspect; adding '
+        "one changes the documents of the tag that the endpoint tests count"
+    ),
 }
 
 # the parameters whose value is a column of the CRUD's own rows in the project: the
@@ -349,15 +363,17 @@ def _crud_reads(db: Session, rows: TenantRows) -> dict[str, Read]:
                     missing.add(f"{type(crud).__name__}.{name}: {parameter.name}")
             reads[f"{type(crud).__name__}.{name}"] = _bound(method, arguments)
     assert not missing, f"add the parameters to PARAMETERS: {missing}"
-    return reads
+    assert UNCHECKED_READS.keys() <= reads.keys(), "remove reads that are gone"
+    return {name: read for name, read in reads.items() if name not in UNCHECKED_READS}
 
 
 def test_every_crud_read_answers_the_same_after_a_project_with_the_same_ids_exists(
     db_session: Session, lone_project_with_timeline: LoneProjectWithTimeline
 ):
-    """Every CRUD read of the project answers the same before and after the twin
-    exists, and the twin answers the same with its own project id, apart from the
-    reads of the users (members and virtual users), which the twin does not copy."""
+    """Every CRUD read of the project answers something (not empty) and the same
+    before and after the twin exists, and the twin answers the same with its own
+    project id, apart from the reads of the users (members and virtual users),
+    which the twin does not copy, and the `UNCHECKED_READS`."""
     reads = _crud_reads(db_session, lone_project_with_timeline["rows"])
     users = frozenset(name for name in reads if name.startswith("CRUDUser."))
     assert len(reads) >= 150

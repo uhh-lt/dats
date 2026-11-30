@@ -89,7 +89,8 @@ class TenantRows(TypedDict):
     `project`. Built from ORM objects with their id columns (never by assigning
     relationship objects):
 
-    - folders "Folder <p>" (sdoc folder) and "Child folder <p>" below it
+    - folders "Folder <p>" (sdoc folder) and "Child folder <p>" below it (an
+      sdoc folder without documents or folders)
     - document "doc_<p>.txt" in "Folder <p>" with its data row, the metadata
       "key_<p>" (string value "value") and of the date metadata "date_<p>" (2024-01-01), the word frequency "word" (count 1) and
       the step status "word_frequency" (finished); the document "bare_<p>.txt"
@@ -188,7 +189,7 @@ def create_tenant_rows(
         db,
         FolderORM(
             name=f"Child folder {p}",
-            folder_type=FolderType.NORMAL,
+            folder_type=FolderType.SDOC_FOLDER,
             project_id=p,
             parent_id=folder.id,
         ),
