@@ -147,14 +147,14 @@ No operation is mandatory: a link offers only the operations that have a caller.
 
 **Always 200 with a body. Errors by cause. Lists in a defined order.**
 
-| Example                                               | Case                                                                    |
-| ----------------------------------------------------- | ----------------------------------------------------------------------- |
-| `DELETE /codes/{code_id}` → 200 with the deleted code | no empty answers                                                        |
-| 400                                                   | a rule of the domain is broken                                          |
-| 403                                                   | not a member, or the feature is disabled                                |
-| 404                                                   | an id in the path or one the route reads does not exist in this project |
-| 409                                                   | a foreign key or unique constraint is violated                          |
-| 422                                                   | the request is malformed                                                |
+| Example                                               | Case                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `DELETE /codes/{code_id}` → 200 with the deleted code | no empty answers                                                                      |
+| 400                                                   | a rule of the domain is broken                                                        |
+| 403                                                   | not a member, or the feature is disabled                                              |
+| 404                                                   | an id in the path or one the route reads does not exist in this project               |
+| 409                                                   | a foreign key or unique constraint is violated, or a state does not allow the request |
+| 422                                                   | the request is malformed                                                              |
 
 ## 5. Special places
 
@@ -220,5 +220,7 @@ No operation is mandatory: a link offers only the operations that have a caller.
 - The tag recommendation routes (#976), also their two endpoint files.
 - `project_endpoint.py` has two routers: `PUT /projects` creates a project outside every project, so it sits next to the project router, which checks the membership.
 - `GET /` (a browser redirect to the docs) has no path segment and is hidden from the schema; it sits on the router of `info_endpoint.py`, which therefore has no prefix.
-- `POST /authentication/login` keeps the OAuth2 form, `POST /authentication/logout` and `/refresh-access` are session actions next to it, and the OIDC callback keeps its path.
+- All `/authentication` routes follow the login standards and the proxy, and their status codes stay: `POST /authentication/login` keeps the OAuth2 form, `POST /authentication/logout` and `/refresh-access` are session actions next to it, the OIDC callback keeps its path, `GET /authentication/check-content-access` answers only a status (the proxy reads nothing else), `GET /authentication/oidc/login` answers a redirect to the identity provider, and `POST /authentication/logout` and `/sync-session` answer without a body.
+- `GET /heartbeat` starts with a singular noun outside `/info`: it is the liveness check of load balancers and monitors.
+- The ids inside the content of a whiteboard (`PATCH /whiteboards/{whiteboard_id}`) are stored without a read: the content is the canvas of the frontend, saved whole, and keeps nodes of objects deleted since; `GET /whiteboards/{whiteboard_id}/data` reads them within the project.
 - `PUT /members` takes the email of the invited user in its body, so it cannot be `/members/{user_id}`.

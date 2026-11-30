@@ -162,14 +162,14 @@ The body DTO lives in the module's `*_dto.py`; there are no loose `Body()` field
 
 **Always 200 with a body. Errors by cause. Lists in a defined order.**
 
-| Example                                               | Case                                                                    |
-| ----------------------------------------------------- | ----------------------------------------------------------------------- |
-| `DELETE /codes/{code_id}` → 200 with the deleted code | no empty answers                                                        |
-| 400                                                   | a rule of the domain is broken                                          |
-| 403                                                   | not a member, or the feature is disabled                                |
-| 404                                                   | an id in the path or one the route reads does not exist in this project |
-| 409                                                   | a foreign key or unique constraint is violated                          |
-| 422                                                   | the request is malformed                                                |
+| Example                                               | Case                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `DELETE /codes/{code_id}` → 200 with the deleted code | no empty answers                                                                      |
+| 400                                                   | a rule of the domain is broken                                                        |
+| 403                                                   | not a member, or the feature is disabled                                              |
+| 404                                                   | an id in the path or one the route reads does not exist in this project               |
+| 409                                                   | a foreign key or unique constraint is violated, or a state does not allow the request |
+| 422                                                   | the request is malformed                                                              |
 
 An id of another project therefore answers 404 in the path, 409 as a reference in the body of a write (the composite foreign key rejects it), and matches nothing as a filter. Endpoint code raises the domain exceptions of the module's `*_exceptions.py`, never `ValueError`, `Exception` or `assert`. A list comes in a defined, complete order: a read in the order of its CRUD's `ORDER BY`, ending with the row's key.
 
@@ -251,8 +251,9 @@ The tag names the service of the generated frontend client (`SpanAnnotationsServ
 ## Kept exceptions
 
 - **Tag recommendations**: the tag recommendation routes (`PATCH /tag-recommendations/review`, `GET /jobs/tag-recommendation/{job_id}/recommendations`) keep their shape until issue #976.
-- **Session actions**: `POST /authentication/login` keeps the OAuth2 password form, and `POST /authentication/logout` and `/refresh-access` are session actions next to it.
-- **OIDC callback**: `GET /authentication/oidc/callback` is the redirect URI registered at the identity provider.
+- **Authentication**: all `/authentication` routes follow the login standards and the proxy, and their status codes stay: `POST /authentication/login` keeps the OAuth2 password form, `POST /authentication/logout` and `/refresh-access` are session actions next to it, `GET /authentication/oidc/callback` is the redirect URI registered at the identity provider, `GET /authentication/check-content-access` answers only a status (the proxy reads nothing else), `GET /authentication/oidc/login` answers a redirect to the identity provider, and `POST /authentication/logout` and `/sync-session` answer without a body.
+- **Heartbeat**: `GET /heartbeat` starts with a singular noun outside `/info`; it is the liveness check of load balancers and monitors.
+- **Whiteboard content**: the ids inside the content of a whiteboard (`PATCH /whiteboards/{whiteboard_id}`) are stored without a read; the content is the canvas of the frontend, saved whole, and keeps nodes of objects deleted since, and `GET /whiteboards/{whiteboard_id}/data` reads them within the project.
 - **Two routers**: `project_endpoint.py` has a second router for `PUT /projects`, which creates a project outside every project and so cannot sit on the project router that checks the membership.
 - **Root redirect**: `GET /` (a browser redirect to the docs) has no path segment and is hidden from the schema; it sits on the router of `info_endpoint.py`, which therefore has no prefix.
 - **Members**: `PUT /members` takes the email of the invited user in its body, so it cannot be `/members/{user_id}`; `GET /members` and `DELETE /members/{user_id}` follow the rules.

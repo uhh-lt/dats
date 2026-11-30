@@ -131,7 +131,7 @@ Every resource of a project lives under `/projects/{project_id}/...` (#928); `sp
 
 ### Output
 
-- **Status codes**: every route answers 200 with a body (`DELETE /codes/{code_id}` returns the deleted code); 400 for a broken rule of the domain, 403 for a non-member or a disabled feature, 404 for an id in the path or one the route reads that is not in the project, 409 for a violated foreign key or unique constraint, 422 for a malformed request (`project_router` documents 400 to 409 once).
+- **Status codes**: every route answers 200 with a body (`DELETE /codes/{code_id}` returns the deleted code); 400 for a broken rule of the domain, 403 for a non-member or a disabled feature, 404 for an id in the path or one the route reads that is not in the project, 409 for a violated foreign key or unique constraint or a state that does not allow the request, 422 for a malformed request (`project_router` documents 400 to 409 once).
 - **Order**: a list comes in a defined, complete order: a read in the order of its CRUD's `ORDER BY` (a bulk route: see "Bulk").
 - **Errors in endpoints**: endpoint code raises domain exceptions from `*_exceptions.py`, never `ValueError`, `Exception` or `assert`.
 
@@ -148,7 +148,7 @@ Every resource of a project lives under `/projects/{project_id}/...` (#928); `sp
 
 ### Kept Exceptions
 
-- **Exceptions**: the tag recommendation routes and their two endpoint files wait for #976, `project_endpoint.py` has a second router for `PUT /projects` (a create outside every project, without the membership check of the project router), `info_endpoint.py` has no prefix as it also serves `GET /` (a browser redirect to the docs, hidden from the schema), `POST /authentication/login` keeps the OAuth2 password form, `POST /authentication/logout` and `/refresh-access` are session actions next to the login, `GET /authentication/oidc/callback` keeps the redirect URI registered at the identity provider, and `PUT /members` takes the email of the invited user in its body instead of a user id in the path.
+- **Exceptions**: the tag recommendation routes and their two endpoint files wait for #976, `project_endpoint.py` has a second router for `PUT /projects` (a create outside every project, without the membership check of the project router), `info_endpoint.py` has no prefix as it also serves `GET /` (a browser redirect to the docs, hidden from the schema), all `/authentication` routes follow the login standards and the proxy and keep their status codes (`POST /authentication/login` keeps the OAuth2 password form, `POST /authentication/logout` and `/refresh-access` are session actions next to the login, `GET /authentication/oidc/callback` keeps the redirect URI registered at the identity provider, `GET /authentication/check-content-access` answers only a status for the proxy, `GET /authentication/oidc/login` a redirect, and `POST /authentication/logout` and `/sync-session` no body), `GET /heartbeat` starts with a singular noun outside `/info` as the liveness check, the ids inside a whiteboard's content are stored without a read as the canvas keeps nodes of objects deleted since (`GET /whiteboards/{whiteboard_id}/data` reads them within the project), and `PUT /members` takes the email of the invited user in its body instead of a user id in the path.
 
 ## Examples
 
