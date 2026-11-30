@@ -610,6 +610,8 @@ The owner: "All 19 causes MUST be fixed, otherwise we cannot merge". Each entry 
 - **Rules (N1, Q1, Q5, N8)**: the kept exceptions gain all `/authentication` routes, `/heartbeat` and the ids inside a whiteboard's content; 409 also answers a state that does not allow the request. The rules file, the endpoint instruction and the docs page say the same.
 - **Q6, Q7**: the annotation creates have the bounds of their updates; a perspectives job gone from Redis no longer blocks a new one.
 - **The CRUD twin reads that answered empty**: the CRUD twin test now requires every read to answer something, as an empty answer hides a leak as well as its absence. `read_empty_sdoc_folders` got the rows it needs ("Child folder <p>" is an empty sdoc folder); `read_last_position` and `read_data_by_doctype_with_no_aspect` left the twin table (`UNCHECKED_READS`) with their reasons.
+- **Reviewer finding F2**: `filter_id` stripped every leading minus sign, so `"--1"` passed its check and `int()` failed with a 500; it now accepts at most one leading minus sign (`18651fa6b`), tested for a scalar id, an id-list condition and a nested filter.
+- **Docs sync PRs**: of #985, only the `TagCountRequest` example of `designing-endpoints.md` still applied (`66d9ed4fe`); its two router tag examples and the one of #979 were already on this branch. Both PRs are closed.
 
 ### Decided by the session
 
