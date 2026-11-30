@@ -33,7 +33,7 @@ class CodeStatisticsRequest(BaseModel):
     sort_by_global: bool = Field(
         default=False, description="Sort by the count in the whole Project"
     )
-    top_k: int = Field(default=20, description="Number of span texts to return")
+    top_k: int = Field(default=20, ge=0, description="Number of span texts to return")
 
 
 class TagStatisticsRequest(BaseModel):
@@ -41,4 +41,4 @@ class TagStatisticsRequest(BaseModel):
     sort_by_global: bool = Field(
         default=False, description="Sort by the count in the whole Project"
     )
-    top_k: int = Field(default=20, description="Number of Tags to return")
+    top_k: int = Field(default=20, ge=0, description="Number of Tags to return")

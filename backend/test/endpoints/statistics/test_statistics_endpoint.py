@@ -67,6 +67,21 @@ def test_code_statistics_of_no_documents_are_empty(
     assert _code_stats(client, own["project"].id, own["code"].id, []) == []
 
 
+def test_code_statistics_with_a_negative_top_k_are_malformed(
+    client: TestClient, tenants: TwoTenants
+) -> None:
+    """top_k counts the span texts to return, so a negative one is a malformed
+    request (422), not a database error."""
+    own = tenants["own"]
+    response = client.post(
+        f"/projects/{own['project'].id}/statistics/codes",
+        json={"code_id": own["code"].id, "sdoc_ids": [own["sdoc"].id], "top_k": -1},
+    )
+
+    assert response.status_code == 422, response.text
+    assert "top_k" in response.text
+
+
 # ===========================================================================
 # TAG STATISTICS (/projects/{project_id}/statistics/tags) TESTS
 # ===========================================================================
@@ -103,3 +118,18 @@ def test_tag_statistics_of_documents_of_another_project_match_nothing(
     own, foreign = tenants["own"], tenants["foreign"]
 
     assert _tag_stats(client, own["project"].id, [foreign["sdoc"].id]) == []
+
+
+def test_tag_statistics_with_a_negative_top_k_are_malformed(
+    client: TestClient, tenants: TwoTenants
+) -> None:
+    """top_k counts the tags to return, so a negative one is a malformed request
+    (422), not a database error."""
+    own = tenants["own"]
+    response = client.post(
+        f"/projects/{own['project'].id}/statistics/tags",
+        json={"sdoc_ids": [own["sdoc"].id], "top_k": -1},
+    )
+
+    assert response.status_code == 422, response.text
+    assert "top_k" in response.text
