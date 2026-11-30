@@ -145,3 +145,42 @@ def test_date_metadata_of_another_project_is_not_found(
     assert response.status_code == 404, response.text
     response = client.get(_url(other_project.id, f"/{timeline_analysis.id}"))
     assert TimelineAnalysisRead.model_validate(response.json()) == timeline_analysis
+
+
+def test_update_with_a_concept_of_another_type_is_rejected(
+    client: TestClient, timeline_project: TimelineProject
+) -> None:
+    """A span annotation analysis cannot hold a concept with a document filter:
+    a broken rule (400), not a 500, and the analysis keeps its concepts."""
+    project = timeline_project["project"]
+    timeline_analysis = _create(client, project.id, "Words")
+    update = _all_spans_update(timeline_project["published_field"].id)
+    update["concepts"][0]["ta_specific_filter"]["timeline_analysis_type"] = (
+        TimelineAnalysisType.DOCUMENT.value
+    )
+
+    response = client.patch(_url(project.id, f"/{timeline_analysis.id}"), json=update)
+
+    assert response.status_code == 400, response.text
+    assert "the timeline analysis is of type" in response.text
+    response = client.get(_url(project.id, f"/{timeline_analysis.id}"))
+    assert TimelineAnalysisRead.model_validate(response.json()) == timeline_analysis
+
+
+def test_update_of_an_annotation_analysis_without_aggregation_is_rejected(
+    client: TestClient, timeline_project: TimelineProject
+) -> None:
+    """A span annotation analysis counts annotations or units, so settings
+    without an annotation_aggregation_type are a broken rule (400), and the
+    analysis keeps its settings."""
+    project = timeline_project["project"]
+    timeline_analysis = _create(client, project.id, "Words")
+    update = _all_spans_update(timeline_project["published_field"].id)
+    update["settings"]["annotation_aggregation_type"] = None
+
+    response = client.patch(_url(project.id, f"/{timeline_analysis.id}"), json=update)
+
+    assert response.status_code == 400, response.text
+    assert "needs an annotation_aggregation_type" in response.text
+    response = client.get(_url(project.id, f"/{timeline_analysis.id}"))
+    assert TimelineAnalysisRead.model_validate(response.json()) == timeline_analysis

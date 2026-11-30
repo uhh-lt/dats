@@ -38,6 +38,10 @@ from modules.timeline_analysis.timeline_analysis_enum import (
     TAAnnotationAggregationType,
     TimelineAnalysisType,
 )
+from modules.timeline_analysis.timeline_analysis_exceptions import (
+    TimelineAnalysisAggregationMissingError,
+    TimelineAnalysisConceptTypeError,
+)
 from repos.db.sql_utils import aggregate_ids
 from systems.search_system.filtering import Filter
 from systems.search_system.search_builder import SearchBuilder
@@ -95,6 +99,23 @@ class TimelineAnalysisService(metaclass=SingletonMeta):
             update_concepts = update_dto.concepts
         else:
             update_concepts = update_dto.concepts
+
+        # 1) a concept's filter and the settings must fit the analysis type
+        for concept in update_concepts:
+            filter_type = concept.ta_specific_filter.timeline_analysis_type
+            if filter_type != ta.timeline_analysis_type:
+                raise TimelineAnalysisConceptTypeError(
+                    concept_id=concept.id,
+                    analysis_type=ta.timeline_analysis_type.value,
+                    filter_type=filter_type.value,
+                )
+        if (
+            ta.timeline_analysis_type != TimelineAnalysisType.DOCUMENT
+            and ta.settings.annotation_aggregation_type is None
+        ):
+            raise TimelineAnalysisAggregationMissingError(
+                analysis_type=ta.timeline_analysis_type.value
+            )
 
         logger.info(f"Updating timeline analysis {id} concepts")
 
@@ -201,9 +222,14 @@ class TimelineAnalysisService(metaclass=SingletonMeta):
 
         match concept.timeline_analysis_type:
             case TimelineAnalysisType.DOCUMENT:
-                assert isinstance(
+                if not isinstance(
                     concept.ta_specific_filter, SdocTimelineAnalysisFilter
-                ), "Invalid filter type, expected SdocTimelineAnalysisFilter"
+                ):
+                    raise TimelineAnalysisConceptTypeError(
+                        concept_id=concept.id,
+                        analysis_type=concept.timeline_analysis_type.value,
+                        filter_type=concept.ta_specific_filter.timeline_analysis_type.value,
+                    )
                 result_rows = self._sdoc_timeline_analysis(
                     db=db,
                     project_id=timeline_analysis.project_id,
@@ -212,15 +238,18 @@ class TimelineAnalysisService(metaclass=SingletonMeta):
                     filter=concept.ta_specific_filter.filter,
                 )
             case TimelineAnalysisType.SENT_ANNO:
-                assert isinstance(
+                if not isinstance(
                     concept.ta_specific_filter, SentAnnoTimelineAnalysisFilter
-                ), "Invalid filter type, expected SentAnnoTimelineAnalysisFilter"
-                assert (
-                    timeline_analysis.settings.annotation_aggregation_type is not None
-                ), (
-                    "Annotation aggregation type is required for SentAnnoTimelineAnalysis"
-                    " but not provided in the settings"
-                )
+                ):
+                    raise TimelineAnalysisConceptTypeError(
+                        concept_id=concept.id,
+                        analysis_type=concept.timeline_analysis_type.value,
+                        filter_type=concept.ta_specific_filter.timeline_analysis_type.value,
+                    )
+                if timeline_analysis.settings.annotation_aggregation_type is None:
+                    raise TimelineAnalysisAggregationMissingError(
+                        analysis_type=concept.timeline_analysis_type.value
+                    )
                 result_rows = self._sent_anno_timeline_analysis(
                     db=db,
                     project_id=timeline_analysis.project_id,
@@ -230,15 +259,18 @@ class TimelineAnalysisService(metaclass=SingletonMeta):
                     annotation_aggregation_type=timeline_analysis.settings.annotation_aggregation_type,
                 )
             case TimelineAnalysisType.SPAN_ANNO:
-                assert isinstance(
+                if not isinstance(
                     concept.ta_specific_filter, SpanAnnoTimelineAnalysisFilter
-                ), "Invalid filter type, expected SpanAnnoTimelineAnalysisFilter"
-                assert (
-                    timeline_analysis.settings.annotation_aggregation_type is not None
-                ), (
-                    "Annotation aggregation type is required for SpanAnnoTimelineAnalysis"
-                    " but not provided in the settings"
-                )
+                ):
+                    raise TimelineAnalysisConceptTypeError(
+                        concept_id=concept.id,
+                        analysis_type=concept.timeline_analysis_type.value,
+                        filter_type=concept.ta_specific_filter.timeline_analysis_type.value,
+                    )
+                if timeline_analysis.settings.annotation_aggregation_type is None:
+                    raise TimelineAnalysisAggregationMissingError(
+                        analysis_type=concept.timeline_analysis_type.value
+                    )
                 result_rows = self._span_anno_timeline_analysis(
                     db=db,
                     project_id=timeline_analysis.project_id,
@@ -248,15 +280,18 @@ class TimelineAnalysisService(metaclass=SingletonMeta):
                     annotation_aggregation_type=timeline_analysis.settings.annotation_aggregation_type,
                 )
             case TimelineAnalysisType.BBOX_ANNO:
-                assert isinstance(
+                if not isinstance(
                     concept.ta_specific_filter, BBoxAnnoTimelineAnalysisFilter
-                ), "Invalid filter type, expected BBoxAnnoTimelineAnalysisFilter"
-                assert (
-                    timeline_analysis.settings.annotation_aggregation_type is not None
-                ), (
-                    "Annotation aggregation type is required for BBoxAnnoTimelineAnalysis"
-                    " but not provided in the settings"
-                )
+                ):
+                    raise TimelineAnalysisConceptTypeError(
+                        concept_id=concept.id,
+                        analysis_type=concept.timeline_analysis_type.value,
+                        filter_type=concept.ta_specific_filter.timeline_analysis_type.value,
+                    )
+                if timeline_analysis.settings.annotation_aggregation_type is None:
+                    raise TimelineAnalysisAggregationMissingError(
+                        analysis_type=concept.timeline_analysis_type.value
+                    )
                 result_rows = self._bbox_anno_timeline_analysis(
                     db=db,
                     project_id=timeline_analysis.project_id,
