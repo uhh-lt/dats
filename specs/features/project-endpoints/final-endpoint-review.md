@@ -2,6 +2,32 @@
 
 Status: check of commit `0499e6658` (branch of #984 plus the fixes of the fourth review), 2026-11-27. Nothing was changed: no code, no instruction, no rule.
 
+## State after the fixes
+
+The owner decided every entry; the commits sit on top of #984. The tables below are the state of the check and stay as they were.
+
+| Entry     | Outcome                                                                                                                                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N1        | kept exception: all `/authentication` routes follow the login standards and the proxy and keep their status codes (`81c1ae71b`)                                                                                                                                  |
+| N2        | fixed in `6c309ef16`: agreement annotators and prompt selections 404, register 409, upload settings 422, MIME type 400; the two OIDC routes fall under the `/authentication` exception                                                                           |
+| N3        | fixed in `684ec2f76`: every listed input answers 400, 403 or 422                                                                                                                                                                                                 |
+| N4        | fixed in `4b56105ef`: `InvalidFilterValueError` for ID values, 400 for a page beyond the Elasticsearch window                                                                                                                                                    |
+| N5        | fixed in `ad0fec6e5`: the asserts became two 400 exceptions, checked before anything is stored                                                                                                                                                                   |
+| N6        | fixed in `a86f3cd81`: `top_k` and `n` at least 0, `frac` between 0 and 1                                                                                                                                                                                         |
+| N7        | fixed in `2259a9cb2`: `CodeParentCycleError` (400) for a parent that is the code or a descendant                                                                                                                                                                 |
+| N8        | fixed in `71fa10f29` (COTA `concept_id`, `accept-labels`/`revert-labels`); the whiteboard content is a kept exception (`81c1ae71b`); the bulk tag unlink waits for #987                                                                                          |
+| N9 to N18 | fixed in `dc562beaf`: every list of an answer has a complete order                                                                                                                                                                                               |
+| N19       | fixed in `8f6613070`: `get_heartbeat`, `create`, `delete_by_id`, `compute_agreements`; the API key list keeps `get_api_keys`, as the rule names no standard for a list outside a project                                                                         |
+| Q1        | kept exception: `/heartbeat` starts with a singular noun outside `/info` (`81c1ae71b`)                                                                                                                                                                           |
+| Q2        | reading B, fixed in `3e1a170ba`: `GET /authentication/check-content-access`, handler `check_content_access`, nginx config and upgrade guide in the same commit                                                                                                   |
+| Q3        | no change (reading A); the case stays in #987                                                                                                                                                                                                                    |
+| Q4        | no change (reading A)                                                                                                                                                                                                                                            |
+| Q5        | reading A: the 409 row says "or a state does not allow the request" (`81c1ae71b`)                                                                                                                                                                                |
+| Q6        | the annotation creates have the bounds of their updates (`603350287`); an empty span range stays the service's 400; the other cases (sentence ids against the document, bulk copies of a deleted source, annotation scaling `top_k`, span group links) no change |
+| Q7        | only the last case, fixed in `2cd7c881d`: a job gone from Redis no longer blocks a new perspectives job; the other cases no change (reading A)                                                                                                                   |
+| Q8        | no change (reading A)                                                                                                                                                                                                                                            |
+| Q9        | no change (reading A)                                                                                                                                                                                                                                            |
+
 This review goes the other way round from `review-4.md`. That review took each rule and looked for routes that break it. This one takes each endpoint and checks it against every rule of `rest-endpoint-rules.md`. Every cell of the tables in section 4 is decided: by a script, or by reading the handler and what it calls.
 
 ## 1. The rules (checklist)
