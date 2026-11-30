@@ -1,3 +1,6 @@
+from fastapi import status
+
+from common.exception_handler import exception_handler
 from modules.classifier.classifier_enum import ClassifierModel, ClassifierTask
 
 
@@ -8,6 +11,7 @@ class UnsupportedClassifierJobError(Exception):
         )
 
 
+@exception_handler(status.HTTP_400_BAD_REQUEST)
 class BaseModelDoesNotExistError(Exception):
     def __init__(self, base_model_name: str) -> None:
         super().__init__(

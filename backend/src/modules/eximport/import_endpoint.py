@@ -61,6 +61,7 @@ import_job_file_formats: dict[ImportJobType, FileFormat] = {
     ImportJobType.WHITEBOARDS: CSV_FILE_FORMAT,
     ImportJobType.TIMELINE_ANALYSES: CSV_FILE_FORMAT,
     ImportJobType.COTA: CSV_FILE_FORMAT,
+    ImportJobType.EXPERIMENTS: CSV_FILE_FORMAT,
     ImportJobType.MEMOS: CSV_FILE_FORMAT,
     ImportJobType.PROMPTS: CSV_FILE_FORMAT,
 }

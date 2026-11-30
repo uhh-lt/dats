@@ -607,7 +607,11 @@ class SpanClassificationModelService(TextClassificationModelService):
         # Build the dataset without chunking: the
         # statistics are computed over whole documents (one row per
         # user/document), and chunking would split and double-count them.
-        tokenizer = AutoTokenizer.from_pretrained(base_model_name)
+        try:
+            tokenizer = AutoTokenizer.from_pretrained(base_model_name)
+        except OSError:
+            # transformers raises OSError for a name that is no model
+            raise BaseModelDoesNotExistError(base_model_name)
         _, dataset, unannotated_sdocs = self._retrieve_and_build_dataset(
             db=db,
             project_id=project_id,

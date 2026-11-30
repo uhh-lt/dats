@@ -21,6 +21,7 @@ from core.doc_processing.doc_processing_exceptions import (
     NoFilesProcessedError,
     SourceDocumentFilenameExistsError,
     SourceDocumentSelectionError,
+    StepNotForDoctypeError,
     StepNotPlannedError,
     UnknownSortColumnError,
     UnsupportedMimeTypeError,
@@ -317,8 +318,8 @@ class DocProcessingService(metaclass=SingletonMeta):
         # 3. check that processing_step is valid for the doctype
         graph = artefact_registry.graph()
         if processing_step not in graph.steps(DocType(doctype)):
-            raise ValueError(
-                f"Processing step '{processing_step}' is not valid for doctype '{doctype}'"
+            raise StepNotForDoctypeError(
+                processing_step=processing_step, doctype=doctype
             )
 
         # 4. check that the step of a feature is planned for every document:

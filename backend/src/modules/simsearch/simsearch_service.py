@@ -31,7 +31,7 @@ class SimSearchService(metaclass=SingletonMeta):
     ) -> np.ndarray:
         """The CLIP embedding of the query: the image of a document id (an int or
         a string of digits) of the project, else the text."""
-        if isinstance(query, int) or query.isdigit():
+        if isinstance(query, int) or query.isdecimal():
             sdoc = SourceDocumentRead.model_validate(
                 crud_sdoc.read(db=db, project_id=project_id, id=int(query))
             )

@@ -691,6 +691,22 @@ def test_recompute_of_a_document_of_another_project_is_not_found(
     assert started_steps(held_jobs) == {}
 
 
+def test_recompute_of_a_step_of_another_doctype_is_rejected(
+    client: TestClient,
+    recompute_project: RecomputeProject,
+    held_jobs: HeldJobs,
+):
+    """The image caption is a step of images only: recomputing it for the text
+    document text_done answers 400 and starts nothing."""
+    p = recompute_project
+
+    response = _recompute(client, p["project"].id, "image_caption", [p["text_done"].id])
+
+    assert response.status_code == 400, response.text
+    assert "not valid for doctype" in response.text
+    assert started_steps(held_jobs) == {}
+
+
 def test_recompute_without_documents_is_rejected(
     client: TestClient,
     recompute_project: RecomputeProject,

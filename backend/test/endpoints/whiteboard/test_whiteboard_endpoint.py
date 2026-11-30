@@ -123,6 +123,29 @@ def test_update_whiteboard_rejects_empty_or_null_update(
     assert response.json()["title"] == "Test Whiteboard"
 
 
+def test_update_whiteboard_rejects_a_node_whose_type_differs_from_its_data(
+    client: TestClient, project_with_whiteboard
+) -> None:
+    """The data of the whiteboard is read by the node type and parsed by the type
+    of its data, so a code node with tag data is a malformed request (422)."""
+    whiteboard = project_with_whiteboard["whiteboard"]
+    project_id = project_with_whiteboard["project"].id
+    node = {
+        "id": "n1",
+        "type": "code",
+        "data": {"type": "tag", "tagId": 1, "bgcolor": "#ffffff", "bgalpha": 255},
+        "position": {"x": 0, "y": 0},
+    }
+
+    response = client.patch(
+        _url(project_id, f"/{whiteboard.id}"),
+        json={"content": {"nodes": [node], "edges": []}},
+    )
+
+    assert response.status_code == 422, response.text
+    assert "has type code but data of type tag" in response.text
+
+
 def test_update_whiteboard_title(client: TestClient, project_with_whiteboard) -> None:
     """Updating only the title renames the whiteboard."""
     whiteboard = project_with_whiteboard["whiteboard"]

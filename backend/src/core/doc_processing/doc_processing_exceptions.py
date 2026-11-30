@@ -92,3 +92,14 @@ class InvalidProcessingSettingsError(Exception):
 
     def __init__(self, reason: str) -> None:
         super().__init__(f"Invalid settings: {reason}")
+
+
+@exception_handler(status.HTTP_400_BAD_REQUEST)
+class StepNotForDoctypeError(Exception):
+    """Raised when a processing step is recomputed for documents of a doctype
+    the step does not process."""
+
+    def __init__(self, processing_step: str, doctype: str) -> None:
+        super().__init__(
+            f"Processing step '{processing_step}' is not valid for doctype '{doctype}'"
+        )

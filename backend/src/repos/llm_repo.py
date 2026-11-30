@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from common.singleton_meta import SingletonMeta
 from config import conf
 from repos.llm_enum import ProviderType
-from repos.llm_exceptions import LLMChatSessionNotFoundError
+from repos.llm_exceptions import LLMChatSessionNotFoundError, UnknownLLMModelError
 from repos.repo_base import RepoBase
 
 T = TypeVar("T", bound=BaseModel)
@@ -143,7 +143,7 @@ class LLMRepo(RepoBase, metaclass=SingletonMeta):
         if conn is None:
             raise RuntimeError("LLMRepo is not connected. Call connect() first.")
 
-        return sorted(model.id for model in conn.models.list().data)
+        return [model.id for model in conn.models.list().data]
 
     def _validate_llm_name(self, model: str) -> str:
         available_models = self._fetch_available_models(provider=ProviderType.LLM)
@@ -153,13 +153,12 @@ class LLMRepo(RepoBase, metaclass=SingletonMeta):
         if model == "default":
             model = available_models[0]
         if model not in available_models:
-            raise ValueError(
-                f"Model '{model}' is not available. Available models: {available_models}"
-            )
+            raise UnknownLLMModelError(model=model, available_models=available_models)
         return model
 
     def get_available_llms(self) -> list[str]:
-        return self._fetch_available_models(provider=ProviderType.LLM)
+        # sorted for the answer; "default" keeps the provider's first model
+        return sorted(self._fetch_available_models(provider=ProviderType.LLM))
 
     def _start_llm_chat_session(self, *, project_id: int, user_id: int) -> str:
         session_id = str(uuid4())

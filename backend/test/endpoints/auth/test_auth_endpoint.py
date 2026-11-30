@@ -169,6 +169,20 @@ def test_content_auth_denies_request_without_original_uri(
 # ===========================================================================
 
 
+def test_sync_session_with_an_api_key_is_forbidden(
+    client: TestClient, virtual_user_project: VirtualUserProject
+) -> None:
+    """An API key authenticates a request but is no access token, so it cannot
+    become a session cookie: 403, not 500."""
+    response = client.post(
+        "/authentication/sync-session",
+        headers={"Authorization": f"Bearer {virtual_user_project['user_api_key']}"},
+    )
+
+    assert response.status_code == 403, response.text
+    assert "no access token" in response.text
+
+
 def test_sync_session_with_a_token_without_expiry_is_forbidden(
     client: TestClient, test_user: UserORM
 ) -> None:

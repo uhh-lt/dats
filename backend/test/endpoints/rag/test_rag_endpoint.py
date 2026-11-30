@@ -57,6 +57,32 @@ def test_rag_session_rejects_a_list_query(client: TestClient, test_project):
     assert all(loc[:2] == ["body", "query"] for loc in locations), locations
 
 
+def test_rag_session_with_an_unknown_model_is_rejected(
+    client: TestClient,
+    sentence_embedding_project: SentenceEmbeddingProject,
+    stubbed_clip: None,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """A model the provider does not serve is a client error (400); the provider
+    here serves "served-model" only."""
+    monkeypatch.setattr(
+        LLMRepo, "_fetch_available_models", lambda self, provider: ["served-model"]
+    )
+    response = client.post(
+        f"/projects/{sentence_embedding_project['project'].id}/rag/answer",
+        json={
+            "top_k": 10,
+            "threshold": 0.75,
+            "model": "no-such-model",
+            "query": "a greeting",
+            "sdoc_ids": [],
+        },
+    )
+
+    assert response.status_code == 400, response.text
+    assert "'no-such-model' is not available" in response.text
+
+
 # --- retrieval (the sentence embeddings, without semantic search) -----------
 # CLIP and the LLM are external services: the tests replace them and record
 # what they were asked.

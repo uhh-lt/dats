@@ -16,12 +16,12 @@ class ForbiddenError(Exception):
 
 
 @exception_handler(status.HTTP_403_FORBIDDEN)
-class TokenWithoutExpiryError(Exception):
-    """Raised when an access token carries no expiry, so no session can follow
-    it."""
+class NoSessionTokenError(Exception):
+    """Raised when the bearer token of a session sync is no access token with an
+    expiry (an API key, or a token without expiry), so no session can follow it."""
 
-    def __init__(self) -> None:
-        super().__init__("The access token has no expiry")
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"The bearer token cannot become a session: {reason}")
 
 
 @exception_handler(status.HTTP_400_BAD_REQUEST)

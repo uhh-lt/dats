@@ -324,6 +324,28 @@ def _assert_dataset_statistics(
         assert classes[class_id].unit_percentage == unit_percentage
 
 
+def test_dataset_statistics_of_an_unknown_base_model_is_rejected(
+    client: TestClient, span_statistics_dataset, test_user
+):
+    """A span model's statistics load the tokenizer of the base model; a name
+    that is no model is a client error (400), not a 500."""
+    codes = span_statistics_dataset["codes"]
+    request = ClassifierDatasetStatisticsRequest(
+        model=ClassifierModel.SPAN,
+        base_model_name="no-such-org/no-such-model",
+        tag_ids=[],
+        user_ids=[test_user.id],
+        class_ids=[c.id for c in codes.values()],
+        merge_children_into_parent=False,
+    )
+    response = client.post(
+        f"/projects/{span_statistics_dataset['project'].id}/classifiers/dataset-statistics",
+        json=request.model_dump(mode="json"),
+    )
+    assert response.status_code == 400, response.text
+    assert "no-such-org/no-such-model" in response.text
+
+
 def test_dataset_statistics_span(
     client: TestClient, span_statistics_dataset, test_user
 ):

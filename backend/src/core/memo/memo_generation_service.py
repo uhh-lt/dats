@@ -14,6 +14,7 @@ from core.code.code_orm import CodeORM
 from core.doc.source_document_data_crud import crud_sdoc_data
 from core.doc.source_document_file_crud import crud_sdoc_file
 from core.doc.source_document_orm import SourceDocumentORM
+from core.memo.memo_exceptions import MemoSuggestionNotSupportedError
 from core.project.project_orm import ProjectORM
 from core.tag.tag_orm import TagORM
 from repos.llm_repo import LLMRepo
@@ -61,8 +62,8 @@ class MemoGenerationService(metaclass=SingletonMeta):
         # 1) build the summary of the object
         summary_fn = self.summary_function_for_type.get(type(obj))
         if summary_fn is None:
-            raise NotImplementedError(
-                f"AttachedObjectType is not supported: {type(obj)}"
+            raise MemoSuggestionNotSupportedError(
+                what=type(obj).__name__.removesuffix("ORM")
             )
         is_image, obj_summary = summary_fn(self, db=db, obj=obj)
 
@@ -93,7 +94,7 @@ class MemoGenerationService(metaclass=SingletonMeta):
                 project_id=obj.project_id, id=obj.id, name=obj.filename
             )
             return True, image_to_base64(load_image(path))
-        raise NotImplementedError(f"Can't summarize this DocType: {obj.doctype}")
+        raise MemoSuggestionNotSupportedError(what=f"{obj.doctype} documents")
 
     def _summarize_tag(self, *, db: Session, obj: TagORM) -> tuple[bool, str]:
         return (

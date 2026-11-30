@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 
+from common.doc_type_enum import DocType
 from core.annotation.bbox_annotation_crud import crud_bbox_anno
 from core.annotation.bbox_annotation_dto import BBoxAnnotationCreate
 from core.annotation.bbox_annotation_orm import BBoxAnnotationORM
@@ -15,9 +16,13 @@ from core.annotation.span_annotation_crud import crud_span_anno
 from core.annotation.span_annotation_dto import SpanAnnotationCreate
 from core.annotation.span_annotation_orm import SpanAnnotationORM
 from core.annotation.span_annotation_service import SpanAnnotationService
+from core.annotation.span_group_dto import SpanGroupCreate
+from core.annotation.span_group_service import SpanGroupService
 from core.code.code_crud import crud_code
 from core.code.code_dto import CodeCreate
 from core.code.code_orm import CodeORM
+from core.doc.source_document_crud import crud_sdoc
+from core.doc.source_document_dto import SourceDocumentCreate
 from core.doc.source_document_orm import SourceDocumentORM
 from core.memo.memo_crud import crud_memo
 from core.memo.memo_dto import MemoCreateIntern
@@ -400,3 +405,43 @@ def memo_project(
         "project_memo": project_memo,
         "tag_memo": tag_memo,
     }
+
+
+class UnsupportedSuggestionObjects(TypedDict):
+    """Objects of `memo_project` the LLM cannot summarize for a memo suggestion:
+
+    - `span_group`: span group "Suggestion Group" of `user` on `sdoc`
+    - `audio_sdoc`: audio document "silence.wav" in the project, without file
+      or data (the suggestion fails before it reads them)
+    """
+
+    span_group_id: int
+    audio_sdoc_id: int
+
+
+@pytest.fixture(scope="function")
+def unsupported_suggestion_objects(
+    db_session, memo_project: MemoProjectState
+) -> UnsupportedSuggestionObjects:
+    """The objects described in `UnsupportedSuggestionObjects`."""
+    project_id = memo_project["project"].id
+    span_group = SpanGroupService().create(
+        db=db_session,
+        project_id=project_id,
+        user_id=memo_project["user"].id,
+        create_dto=SpanGroupCreate(
+            name="Suggestion Group", sdoc_id=memo_project["sdoc"].id
+        ),
+    )
+    audio_sdoc = crud_sdoc.create(
+        db=db_session,
+        project_id=project_id,
+        create_dto=SourceDocumentCreate(
+            filename="silence.wav",
+            name="silence.wav",
+            doctype=DocType.audio,
+            folder_id=None,
+        ),
+    )
+    db_session.commit()
+    return {"span_group_id": span_group.id, "audio_sdoc_id": audio_sdoc.id}

@@ -4,8 +4,9 @@ from fastapi.testclient import TestClient
 from core.memo.memo_dto import MemoCreate, MemoRead
 from core.memo.memo_enum import AttachedObjectType
 from core.memo.memo_orm import MemoORM
+from repos.llm_repo import LLMRepo
 
-from .conftest import MemoProjectState
+from .conftest import MemoProjectState, UnsupportedSuggestionObjects
 
 # Titles of the memos attached to the `code` object in the memo_project fixture.
 CODE_MEMO_TITLES = {"Code Memo A", "Code Memo B", "Other Code Memo"}
@@ -1091,3 +1092,60 @@ def test_suggest_memo_for_an_object_not_in_the_project_is_not_found(
         },
     )
     assert response.status_code == 404, response.text
+
+
+@pytest.mark.parametrize(
+    "object_type,object_key,expected_fragment",
+    [
+        # a span group has no summary for the LLM
+        pytest.param(
+            AttachedObjectType.span_group, "span_group_id", "SpanGroup", id="span-group"
+        ),
+        # an audio document has neither text nor image
+        pytest.param(
+            AttachedObjectType.source_document,
+            "audio_sdoc_id",
+            "audio documents",
+            id="audio-document",
+        ),
+    ],
+)
+def test_suggest_memo_for_an_object_without_a_summary_is_rejected(
+    client: TestClient,
+    memo_project: MemoProjectState,
+    unsupported_suggestion_objects: UnsupportedSuggestionObjects,
+    object_type: AttachedObjectType,
+    object_key: str,
+    expected_fragment: str,
+):
+    """An object the LLM cannot summarize is a client error (400), not a 500."""
+    response = client.post(
+        _url(memo_project["project"].id, "/suggestion"),
+        json={
+            "attached_object_type": object_type.value,
+            "attached_object_id": unsupported_suggestion_objects[object_key],
+            "model": "unused",
+        },
+    )
+    assert response.status_code == 400, response.text
+    assert expected_fragment in response.text
+
+
+def test_suggest_memo_with_an_unknown_model_is_rejected(
+    client: TestClient, memo_project: MemoProjectState, monkeypatch: pytest.MonkeyPatch
+):
+    """A model the provider does not serve is a client error (400); the provider
+    here serves "served-model" only."""
+    monkeypatch.setattr(
+        LLMRepo, "_fetch_available_models", lambda self, provider: ["served-model"]
+    )
+    response = client.post(
+        _url(memo_project["project"].id, "/suggestion"),
+        json={
+            "attached_object_type": AttachedObjectType.code.value,
+            "attached_object_id": memo_project["code"].id,
+            "model": "no-such-model",
+        },
+    )
+    assert response.status_code == 400, response.text
+    assert "'no-such-model' is not available" in response.text

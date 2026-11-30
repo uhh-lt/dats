@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from repos.db.dto_base import UpdateDTOBase
@@ -30,6 +32,9 @@ class ClusterCreateIntern(BaseModel):
 
 # Properties for updating
 class ClusterUpdate(BaseModel, UpdateDTOBase):
+    # the Read DTO requires both: omit to keep the value, an explicit null is rejected
+    non_nullable_fields: ClassVar[frozenset[str]] = frozenset({"name", "description"})
+
     name: str | None = Field(default=None, description="New name of the cluster")
     description: str | None = Field(
         default=None, description="New description of the cluster"

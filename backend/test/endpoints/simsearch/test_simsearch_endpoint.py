@@ -179,6 +179,21 @@ def test_search_by_the_id_of_a_text_document_is_rejected(
     assert clip_calls == {"text": [], "image": []}
 
 
+def test_search_by_a_superscript_digit_searches_the_text(
+    client: TestClient,
+    simsearch_project: SimSearchProject,
+    clip_calls: dict[str, list[object]],
+):
+    """ "²" is a digit to `str.isdigit` but no number: it is searched as text,
+    not read as a document id (which failed with 500)."""
+    p = simsearch_project
+
+    response = _search(client, "/similarity-search/sentences", p["project"].id, "²")
+
+    assert response.status_code == 200, response.text
+    assert clip_calls == {"text": ["²"], "image": []}
+
+
 def test_search_by_an_image_of_another_project_is_not_found(
     client: TestClient,
     tagged_images: TaggedImages,

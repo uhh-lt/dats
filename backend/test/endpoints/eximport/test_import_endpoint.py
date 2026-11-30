@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.project.project_orm import ProjectORM
+from job_test_utils import HeldJobs
 from modules.eximport.import_enum import ImportJobType
 
 # ===========================================================================
@@ -33,3 +34,18 @@ def test_start_import_job_with_a_file_that_does_not_fit_the_type_is_rejected(
 
     assert response.status_code == 400, response.text
     assert "cannot be imported" in response.text
+
+
+def test_start_import_job_of_experiments_accepts_a_csv_file(
+    client: TestClient, test_project: ProjectORM, held_jobs: HeldJobs
+) -> None:
+    """Every import job type has a file format: experiments are imported from a
+    CSV file (the job is held, so only the route is tested)."""
+    response = client.post(
+        f"/projects/{test_project.id}/jobs/import",
+        data={"import_job_type": ImportJobType.EXPERIMENTS.value},
+        files={"uploaded_file": ("experiments.csv", b"name\n", "text/csv")},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["input"]["import_job_type"] == ImportJobType.EXPERIMENTS

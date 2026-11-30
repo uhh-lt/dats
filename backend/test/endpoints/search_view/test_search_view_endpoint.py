@@ -621,6 +621,27 @@ def test_update_search_view_explicit_date_granularity_preserved(
 # --- error paths (HTTP 404) --------------------------------------------------------
 
 
+def test_update_search_view_to_a_board_without_group_is_rejected(
+    client: TestClient, search_view_project: SearchViewProjectState
+):
+    """memo_view_a has no grouping, so switching it to the BOARD layout leaves a
+    board without a group: a broken rule (400), not a 500, and the view is
+    unchanged."""
+    view = search_view_project["memo_view_a"]
+    url = f"{_views_url(view.project_id)}/{view.id}"
+
+    response = client.patch(url, json={"layout": SearchViewLayout.BOARD.value})
+
+    assert response.status_code == 400, response.text
+    assert "invalid" in response.text
+    response = client.get(
+        _views_url(view.project_id), params={"entity_type": SearchEntityType.MEMO.value}
+    )
+    assert response.status_code == 200, response.text
+    (stored,) = [v for v in response.json() if v["id"] == view.id]
+    assert stored["layout"] == SearchViewLayout.TABLE.value
+
+
 def test_update_search_view_unknown_id_returns_404(client: TestClient, test_project):
     """PATCH on a nonexistent view id returns HTTP 404."""
     response = client.patch(f"{_views_url(test_project.id)}/999999", json={"name": "x"})

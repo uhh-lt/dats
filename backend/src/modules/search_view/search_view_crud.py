@@ -1,3 +1,4 @@
+from pydantic import ValidationError
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -7,7 +8,10 @@ from modules.search_view.search_view_dto import (
     search_view_read_from_orm,
 )
 from modules.search_view.search_view_enum import SearchEntityType
-from modules.search_view.search_view_exceptions import InvalidSearchViewOrderError
+from modules.search_view.search_view_exceptions import (
+    InvalidSearchViewError,
+    InvalidSearchViewOrderError,
+)
 from modules.search_view.search_view_orm import SearchViewORM
 from repos.db.project_crud_base import ProjectCRUDBase
 
@@ -136,7 +140,10 @@ class CRUDSearchView(
 
         # Re-validate through the stored view's entity-specific class. This re-runs the
         # group/board validators and normalizes an explicit `sorts=null` to [].
-        merged = type(current).model_validate(merged_data)
+        try:
+            merged = type(current).model_validate(merged_data)
+        except ValidationError as e:
+            raise InvalidSearchViewError(reason=str(e))
 
         view.name = merged.name
         view.layout = merged.layout.value

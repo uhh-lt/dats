@@ -232,6 +232,31 @@ def test_update_cluster_renames_it(client: TestClient, tenants: TwoTenants):
     assert (cluster.id, cluster.name) == (own["cluster"].id, "Renamed")
 
 
+@pytest.mark.parametrize(
+    "field",
+    [
+        # the name is shown on the map
+        pytest.param("name", id="name"),
+        # the description is shown next to it
+        pytest.param("description", id="description"),
+    ],
+)
+def test_update_cluster_rejects_null(
+    client: TestClient, tenants: TwoTenants, field: str
+):
+    """A cluster always has a name and a description: an explicit null is a
+    malformed request (422), and the cluster keeps its name."""
+    own = tenants["own"]
+    url = _url(
+        own["project"].id, f"/aspects/{own['aspect'].id}/clusters/{own['cluster'].id}"
+    )
+
+    response = client.patch(url, json={field: None})
+
+    assert response.status_code == 422, response.text
+    assert "Fields cannot be null" in response.text
+
+
 def test_update_cluster_of_another_project_is_not_found(
     client: TestClient, tenants: TwoTenants
 ):

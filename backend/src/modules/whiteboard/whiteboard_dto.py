@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from core.annotation.bbox_annotation_dto import BBoxAnnotationRead
 from core.annotation.sentence_annotation_dto import SentenceAnnotationRead
@@ -18,6 +18,8 @@ from modules.whiteboard.whiteboard_enum import (
     WhiteboardNodeType,
 )
 from repos.db.dto_base import UpdateDTOBase
+
+NODE_TYPES = frozenset(node_type.value for node_type in WhiteboardNodeType)
 
 # --- DATA START ---
 
@@ -179,6 +181,16 @@ class WhiteboardNode(BaseModel):
         # This tells Pydantic to ignore extra fields
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def check_type_matches_data(self) -> Self:
+        # the whiteboard data is read by the node type and parsed by the data type
+        if self.type in NODE_TYPES and self.type != self.data.type:
+            raise ValueError(
+                f"Node {self.id} has type {WhiteboardNodeType(self.type).value} "
+                f"but data of type {self.data.type.value}"
+            )
+        return self
 
 
 # --- NODES END ---

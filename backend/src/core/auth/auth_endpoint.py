@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from urllib.parse import unquote, urlsplit
 
+import jwt
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -25,7 +26,7 @@ from common.dependencies import (
     reusable_oauth2_scheme,
 )
 from config import conf
-from core.auth.auth_exceptions import TokenWithoutExpiryError, credentials_exception
+from core.auth.auth_exceptions import NoSessionTokenError, credentials_exception
 from core.auth.auth_service import AuthService
 from core.auth.authz_user import AuthzUser
 from core.auth.oauth_service import OAuthService
@@ -280,10 +281,14 @@ def sync_session(
     current_user: UserORM = Depends(get_current_user),
     token: str = Depends(reusable_oauth2_scheme),
 ) -> None:
-    payload = decode_jwt(token=token)
+    try:
+        payload = decode_jwt(token=token)
+    except jwt.PyJWTError:
+        # an API key authenticates the request but is no access token
+        raise NoSessionTokenError(reason="it is no access token")
     expire: str | None = payload.get("exp")
     if expire is None:
-        raise TokenWithoutExpiryError()
+        raise NoSessionTokenError(reason="the access token has no expiry")
 
     response.set_cookie(
         AUTHORIZATION,
