@@ -301,6 +301,45 @@ def test_update_cluster_of_another_aspect_is_not_found(
 
 
 # ===========================================================================
+# ACCEPT AND REVERT LABELS (PATCH /projects/{project_id}/perspectives/aspects/{aspect_id}/accept-labels, .../revert-labels) TESTS
+# ===========================================================================
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        # accept the cluster label of the documents
+        pytest.param("/accept-labels", id="accept"),
+        # revert it
+        pytest.param("/revert-labels", id="revert"),
+    ],
+)
+def test_labels_of_a_document_of_another_project_are_not_found(
+    client: TestClient, tenants: TwoTenants, path: str
+):
+    """The documents are an id list without a foreign key, read within the
+    project: the document of another project answers 404, the own one 200."""
+    own, foreign = tenants["own"], tenants["foreign"]
+    url = _url(own["project"].id, f"/aspects/{own['aspect'].id}{path}")
+
+    def label(sdoc_id: int):
+        return client.patch(
+            url,
+            json={
+                "sdoc_ids": [sdoc_id],
+                "search_query": "",
+                "filter": {"id": "root", "logic_operator": "and", "items": []},
+            },
+        )
+
+    response = label(foreign["sdoc"].id)
+    assert response.status_code == 404, response.text
+
+    response = label(own["sdoc"].id)
+    assert response.status_code == 200, response.text
+
+
+# ===========================================================================
 # DELETE ASPECT (/projects/{project_id}/perspectives/aspects/{aspect_id}) TESTS
 # ===========================================================================
 

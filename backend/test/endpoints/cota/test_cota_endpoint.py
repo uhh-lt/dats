@@ -213,6 +213,30 @@ def test_sentence_of_another_project_is_not_found(
     )
 
 
+def test_annotate_sentences_with_a_concept_the_cota_lacks_is_not_found(
+    client: TestClient, tenants: TwoTenants
+) -> None:
+    """The concept is an id in the COTA's JSON, read there: "c2" is no concept
+    of "COTA <p>" (404), and the sentence keeps no annotation."""
+    own = tenants["own"]
+    url = _url(own["project"].id, f"/{own['cota'].id}")
+
+    response = client.patch(
+        f"{url}/annotate-sentences",
+        json={
+            "cota_sentence_ids": [{"sdoc_id": own["sdoc"].id, "sentence_id": 0}],
+            "concept_id": "c2",
+        },
+    )
+
+    assert response.status_code == 404, response.text
+    assert "c2" in response.text
+    search_space = ConceptOverTimeAnalysisRead.model_validate(
+        client.get(url).json()
+    ).search_space
+    assert [s.concept_annotation for s in search_space] == [None]
+
+
 # ===========================================================================
 # GATING (all /projects/{project_id}/concept-over-time-analyses routes) TESTS
 # ===========================================================================

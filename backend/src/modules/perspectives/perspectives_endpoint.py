@@ -6,6 +6,7 @@ from weaviate import WeaviateClient
 from common.dats_event import DATSEvent
 from common.dependencies import DBSession, get_weaviate_client
 from common.project_router import project_router
+from core.doc.source_document_crud import crud_sdoc
 from core.search.sdoc_search.sdoc_search import find_sdoc_ids
 from core.search.sdoc_search.sdoc_search_columns import SdocColumns
 from modules.perspectives.aspect_crud import crud_aspect
@@ -308,6 +309,8 @@ def accept_labels(
     request: LabelDocumentsRequest,
 ) -> PerspectivesVisualization:
     crud_aspect.exists(db=db, project_id=project_id, id=aspect_id, raise_error=True)
+    # the documents are an id list without a foreign key: read them in the project
+    crud_sdoc.read_by_ids(db=db, project_id=project_id, ids=request.sdoc_ids)
     crud_document_cluster.set_labels(
         db=db,
         project_id=project_id,
@@ -340,6 +343,8 @@ def revert_labels(
     request: LabelDocumentsRequest,
 ) -> PerspectivesVisualization:
     crud_aspect.exists(db=db, project_id=project_id, id=aspect_id, raise_error=True)
+    # the documents are an id list without a foreign key: read them in the project
+    crud_sdoc.read_by_ids(db=db, project_id=project_id, ids=request.sdoc_ids)
     crud_document_cluster.set_labels(
         db=db,
         project_id=project_id,

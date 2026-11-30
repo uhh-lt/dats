@@ -99,9 +99,10 @@ def tenants(db_session, test_user, test_project) -> TwoTenants:
     """
     This fixture sets up two projects with one row of every project-owned table
     each (see `composite_keys_test_utils.TenantRows` for the full inventory):
-    `own` in the test project, `foreign` in "Foreign Project". The search space
-    of "COTA <p>" holds sentence 0 ("Alpha beta.", dated 2020-01-01, no concept
-    annotation) of "doc_<p>.txt" of its project.
+    `own` in the test project, `foreign` in "Foreign Project". "COTA <p>" has the
+    concept "greeting" (id "c1"), and its search space holds sentence 0 ("Alpha
+    beta.", dated 2020-01-01, no concept annotation) of "doc_<p>.txt" of its
+    project.
 
     Non-obvious derived behavior: the test user is a member of both projects, so
     an id of the other project is the only reason a request fails.
@@ -124,7 +125,18 @@ def tenants(db_session, test_user, test_project) -> TwoTenants:
             project_id=rows["project"].id,
             id=rows["cota"].id,
             update_dto=ConceptOverTimeAnalysisUpdateIntern(
-                search_space=[jsonable_encoder(sentence)]
+                concepts=[
+                    jsonable_encoder(
+                        COTAConcept(
+                            id="c1",
+                            name="greeting",
+                            description="",
+                            color="red",
+                            visible=True,
+                        )
+                    )
+                ],
+                search_space=[jsonable_encoder(sentence)],
             ),
         )
     db_session.commit()

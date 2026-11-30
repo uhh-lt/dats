@@ -19,6 +19,7 @@ from modules.concept_over_time_analysis.cota_dto import (
     COTATimelineSettings,
 )
 from modules.concept_over_time_analysis.cota_exceptions import (
+    COTAConceptNotFoundError,
     COTASentenceNotFoundError,
 )
 from systems.job_system.job_service import JobService
@@ -142,6 +143,10 @@ class COTAService(metaclass=SingletonMeta):
     ) -> ConceptOverTimeAnalysisRead:  # noqa: F821
         db_obj = crud_cota.read(db=db, project_id=project_id, id=cota_id)
         cota = ConceptOverTimeAnalysisRead.model_validate(db_obj)
+        # the concept is an id in the JSON of the COTA: read it there (None removes
+        # the annotation)
+        if concept_id is not None and concept_id not in {c.id for c in cota.concepts}:
+            raise COTAConceptNotFoundError(cota_id=cota_id, concept_id=concept_id)
 
         # create map
         cota_sentence_id2_cota_sentence: dict[str, COTASentence] = dict()
