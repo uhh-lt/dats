@@ -50,6 +50,7 @@ class ObjectHandleORM(ORMBase):
         cascade="all, delete-orphan",
         passive_deletes=True,
         primaryjoin="and_(ObjectHandleORM.project_id == MemoORM.project_id, ObjectHandleORM.id == foreign(MemoORM.attached_to_id))",
+        order_by="MemoORM.id",
     )
 
     # many to one: the project the handle belongs to

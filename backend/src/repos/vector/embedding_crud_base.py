@@ -382,7 +382,7 @@ class EmbeddingCRUDBase(Generic[ID, COLLECTION]):
             return_properties=True,
         )
 
-        return [
+        results = [
             SimSearchResult[ID](
                 uuid=obj.uuid,
                 id=self.object_identifier.model_validate(obj.properties),
@@ -390,6 +390,8 @@ class EmbeddingCRUDBase(Generic[ID, COLLECTION]):
             )
             for obj in query_result.objects
         ]
+        # the most similar first; the object identifier breaks ties of the score
+        return sorted(results, key=lambda result: (-result.score, str(result.id)))
 
     def search_near_vector(
         self,
@@ -424,7 +426,7 @@ class EmbeddingCRUDBase(Generic[ID, COLLECTION]):
             return_properties=True,
         )
 
-        return [
+        results = [
             SimSearchResult[ID](
                 uuid=obj.uuid,
                 id=self.object_identifier.model_validate(obj.properties),
@@ -432,3 +434,5 @@ class EmbeddingCRUDBase(Generic[ID, COLLECTION]):
             )
             for obj in query_result.objects
         ]
+        # the most similar first; the object identifier breaks ties of the score
+        return sorted(results, key=lambda result: (-result.score, str(result.id)))

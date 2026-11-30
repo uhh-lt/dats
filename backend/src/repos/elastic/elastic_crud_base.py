@@ -155,6 +155,7 @@ class ElasticCRUDBase(Generic[IndexType, ModelDTOType, CreateDTOType, UpdateDTOT
         limit: int | None = None,
         skip: int | None = None,
         highlight: dict[str, Any] | None = None,
+        sort: list[dict[str, str]] | None = None,
     ) -> PaginatedElasticSearchHits:
         """
         Helper function that can be reused to find documents with different queries.
@@ -165,6 +166,8 @@ class ElasticCRUDBase(Generic[IndexType, ModelDTOType, CreateDTOType, UpdateDTOT
             limit: The maximum number of returned elements
             skip: The number of skipped elements
             highlight: Optional ElasticSearch highlight configuration
+            sort: Optional sort of the hits, e.g. the score and then a unique field
+                as a tie-break
         Returns:
             A (possibly empty) paginated list of hits matching the query
         Raises:
@@ -193,6 +196,7 @@ class ElasticCRUDBase(Generic[IndexType, ModelDTOType, CreateDTOType, UpdateDTOT
                         "query": query,
                         "_source": False,
                         "highlight": highlight,
+                        **({"sort": sort} if sort is not None else {}),
                     },
                     client=client,
                     scroll="10m",
@@ -223,6 +227,15 @@ class ElasticCRUDBase(Generic[IndexType, ModelDTOType, CreateDTOType, UpdateDTOT
                 from_=skip,
                 _source=False,
                 highlight=highlight,
+                sort=(
+                    [
+                        f"{field}:{order}"
+                        for item in sort
+                        for field, order in item.items()
+                    ]
+                    if sort is not None
+                    else None
+                ),
             )
             hits = []
             for hit in client_response["hits"]["hits"]:

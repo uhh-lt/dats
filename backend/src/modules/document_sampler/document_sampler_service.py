@@ -121,19 +121,21 @@ class DocumentSamplerService(metaclass=SingletonMeta):
             data.append(datum)
 
         df = pd.DataFrame(data)
-        counts = df.groupby(by=list(groups))["sdoc"].apply(list).to_dict()
+        # the group columns in a fixed order, so the groups and their tags are too
+        group_columns = sorted(groups)
+        counts = df.groupby(by=group_columns)["sdoc"].apply(list).to_dict()
         min_count = min([len(x) for x in counts.values()])
         sample_fixed = (
-            df.groupby(by=list(groups))
+            df.groupby(by=group_columns)
             .sample(n=min(n, min_count))
-            .groupby(by=list(groups))["sdoc"]  # type: ignore
+            .groupby(by=group_columns)["sdoc"]  # type: ignore
             .apply(list)
             .to_dict()
         )
         sample_relative = (
-            df.groupby(by=list(groups))
+            df.groupby(by=group_columns)
             .sample(frac=frac)
-            .groupby(by=list(groups))["sdoc"]  # type: ignore
+            .groupby(by=group_columns)["sdoc"]  # type: ignore
             .apply(list)
             .to_dict()
         )

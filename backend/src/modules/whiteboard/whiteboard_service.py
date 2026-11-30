@@ -7,12 +7,13 @@ from core.annotation.sentence_annotation_crud import crud_sentence_anno
 from core.annotation.sentence_annotation_dto import SentenceAnnotationRead
 from core.annotation.span_annotation_crud import crud_span_anno
 from core.annotation.span_annotation_dto import SpanAnnotationRead
+from core.code.code_crud import crud_code
 from core.code.code_dto import CodeRead
 from core.doc.source_document_crud import crud_sdoc
 from core.doc.source_document_dto import SourceDocumentRead
 from core.memo.memo_crud import crud_memo
 from core.memo.memo_utils import get_memo_read_dtos_from_orms
-from core.project.project_crud import crud_project
+from core.tag.tag_crud import crud_tag
 from core.tag.tag_dto import TagRead
 from modules.whiteboard.whiteboard_crud import crud_whiteboard
 from modules.whiteboard.whiteboard_dto import (
@@ -122,17 +123,17 @@ class WhiteboardService(metaclass=SingletonMeta):
                     if len(nodes) > 0:
                         result.codes = [
                             CodeRead.model_validate(c)
-                            for c in crud_project.read(
-                                db=db, id=whiteboard.project_id
-                            ).codes
+                            for c in crud_code.read_by_project(
+                                db=db, project_id=whiteboard.project_id
+                            )
                         ]
                 case WhiteboardNodeType.TAG:
                     if len(nodes) > 0:
                         result.tags = [
                             TagRead.model_validate(c)
-                            for c in crud_project.read(
-                                db=db, id=whiteboard.project_id
-                            ).tags
+                            for c in crud_tag.read_by_project(
+                                db=db, project_id=whiteboard.project_id
+                            )
                         ]
 
         return result

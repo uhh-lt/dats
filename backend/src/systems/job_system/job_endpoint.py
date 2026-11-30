@@ -87,7 +87,8 @@ def register_job_endpoints(
         # Get all jobs of the project
         def get_jobs_by_project(project_id: int):
             jobs = job_service.get_jobs_by_project(job_type, project_id)
-            jobs.sort(key=lambda x: x.get_created(), reverse=True)
+            # newest first; the id breaks ties of the creation time
+            jobs.sort(key=lambda x: (x.get_created(), x.get_id()), reverse=True)
             return [JobReadModel.from_rq_job(job) for job in jobs]
 
         router.add_api_route(

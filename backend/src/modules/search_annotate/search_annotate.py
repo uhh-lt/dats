@@ -28,6 +28,8 @@ def _search_highlights(client: Elasticsearch, project_id: int, term: str):
         "highlight": {
             "fields": {"content": {"fragment_size": 0, "number_of_fragments": 0}}
         },
+        # the most relevant first; the document id breaks ties of the score
+        "sort": [{"_score": "desc"}, {"sdoc_id": "asc"}],
     }
     response = client.search(index=index, body=query)
 

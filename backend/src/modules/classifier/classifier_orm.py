@@ -53,6 +53,7 @@ class ClassifierORM(ORMBase):
         cascade="all, delete-orphan",
         passive_deletes=True,
         primaryjoin="and_(ClassifierORM.project_id == ClassifierEvaluationORM.project_id, ClassifierORM.id == foreign(ClassifierEvaluationORM.classifier_id))",
+        order_by="ClassifierEvaluationORM.id",
     )
 
     # many to one
@@ -71,11 +72,13 @@ class ClassifierORM(ORMBase):
         "CodeORM",
         secondary="ClassifierCodeLinkTable".lower(),
         viewonly=True,
+        order_by="CodeORM.id",
     )
     tags: Mapped[list["TagORM"]] = relationship(
         "TagORM",
         secondary="ClassifierTagLinkTable".lower(),
         viewonly=True,
+        order_by="TagORM.id",
     )
 
     __table_args__ = (

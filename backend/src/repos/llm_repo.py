@@ -143,7 +143,7 @@ class LLMRepo(RepoBase, metaclass=SingletonMeta):
         if conn is None:
             raise RuntimeError("LLMRepo is not connected. Call connect() first.")
 
-        return [model.id for model in conn.models.list().data]
+        return sorted(model.id for model in conn.models.list().data)
 
     def _validate_llm_name(self, model: str) -> str:
         available_models = self._fetch_available_models(provider=ProviderType.LLM)

@@ -85,6 +85,8 @@ class CRUDSdocElastic(
             limit=limit,
             skip=skip,
             highlight=highlight_query,
+            # the most relevant first; the document id breaks ties of the score
+            sort=[{"_score": "desc"}, {"sdoc_id": "asc"}],
         )
 
 

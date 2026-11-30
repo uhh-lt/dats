@@ -600,7 +600,7 @@ class PromptService(metaclass=SingletonMeta):
                         user_id=annotation.user_id,
                         sdoc_id=annotation.sdoc_id,
                     ),
-                    key=lambda span: (span.begin, span.end),
+                    key=lambda span: (span.begin, span.end, span.code_id, span.id),
                 )
                 if text_start <= span.begin and span.end <= text_end
             ]

@@ -95,6 +95,7 @@ class SourceDocumentORM(ORMBase):
         cascade="all, delete-orphan",
         passive_deletes=True,
         primaryjoin="and_(SourceDocumentORM.project_id == SourceDocumentMetadataORM.project_id, SourceDocumentORM.id == foreign(SourceDocumentMetadataORM.source_document_id))",
+        order_by="SourceDocumentMetadataORM.id",
     )
 
     annotation_documents: Mapped[list["AnnotationDocumentORM"]] = relationship(
@@ -136,6 +137,7 @@ class SourceDocumentORM(ORMBase):
         secondary="SourceDocumentTagLinkTable".lower(),
         back_populates="source_documents",
         viewonly=True,
+        order_by="TagORM.id",
     )
 
     document_aspects: Mapped[list["DocumentAspectORM"]] = relationship(

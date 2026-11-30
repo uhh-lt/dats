@@ -143,7 +143,8 @@ def find_duplicates_job(
     G = nx.Graph()
     G.add_edges_from(duplicate_sdoc_id_pairs)
     G.to_undirected()
-    subgraph_nodes = [list(subgraph) for subgraph in nx.connected_components(G)]
+    # each cluster by document id, the clusters by their first document
+    subgraph_nodes = sorted(sorted(subgraph) for subgraph in nx.connected_components(G))
     t1 = time.time()
     logger.info(f"graph grouping took: {t1 - t0}")
 
