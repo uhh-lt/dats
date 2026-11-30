@@ -8,5 +8,5 @@ router = APIRouter(prefix="/heartbeat", tags=["heartbeat"])
 
 
 @router.get("", response_model=bool, summary="Answers true while the API is up")
-def heartbeat() -> bool:
+def get_heartbeat() -> bool:
     return True

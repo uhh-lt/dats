@@ -6,7 +6,7 @@
       "post": {
         "tags": ["agreements"],
         "summary": "Compare the annotations of two annotators: scores, confusion matrix and segments.",
-        "operationId": "compute_agreement",
+        "operationId": "compute_agreements",
         "security": [{ "OAuth2PasswordBearer": [] }],
         "parameters": [
           {
@@ -222,7 +222,7 @@
       "put": {
         "tags": ["users"],
         "summary": "Generate a new API key with optional expiration.",
-        "operationId": "create_api_key",
+        "operationId": "create",
         "requestBody": {
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiKeyCreate" } } },
           "required": true
@@ -244,7 +244,7 @@
       "delete": {
         "tags": ["users"],
         "summary": "Revoke/Delete an API key.",
-        "operationId": "delete_api_key",
+        "operationId": "delete_by_id",
         "security": [{ "OAuth2PasswordBearer": [] }],
         "parameters": [
           {
@@ -2605,12 +2605,12 @@
       "get": {
         "tags": ["heartbeat"],
         "summary": "Answers true while the API is up",
-        "operationId": "heartbeat",
+        "operationId": "get_heartbeat",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/json": { "schema": { "type": "boolean", "title": "Response Heartbeat-Heartbeat" } }
+              "application/json": { "schema": { "type": "boolean", "title": "Response Heartbeat-Get Heartbeat" } }
             }
           }
         }
@@ -13461,6 +13461,7 @@
           },
           "top_k": {
             "type": "integer",
+            "minimum": 0,
             "title": "Top K",
             "description": "Number of span texts to return",
             "default": 20
@@ -14018,8 +14019,19 @@
             "title": "Tag Groups",
             "description": "Groups of Tags; the documents are sampled per group"
           },
-          "n": { "type": "integer", "title": "N", "description": "Number of documents to sample per group" },
-          "frac": { "type": "number", "title": "Frac", "description": "Fraction of the documents to sample per group" }
+          "n": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "N",
+            "description": "Number of documents to sample per group"
+          },
+          "frac": {
+            "type": "number",
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Frac",
+            "description": "Fraction of the documents to sample per group"
+          }
         },
         "type": "object",
         "required": ["tag_groups", "n", "frac"],
@@ -21442,7 +21454,13 @@
             "description": "Sort by the count in the whole Project",
             "default": false
           },
-          "top_k": { "type": "integer", "title": "Top K", "description": "Number of Tags to return", "default": 20 }
+          "top_k": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Top K",
+            "description": "Number of Tags to return",
+            "default": 20
+          }
         },
         "type": "object",
         "required": ["sdoc_ids"],

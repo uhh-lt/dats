@@ -28,7 +28,7 @@ export class UsersService {
    * @returns ApiKeyCreatedResponse Successful Response
    * @throws ApiError
    */
-  public static createApiKey({ requestBody }: { requestBody: ApiKeyCreate }): CancelablePromise<ApiKeyCreatedResponse> {
+  public static create({ requestBody }: { requestBody: ApiKeyCreate }): CancelablePromise<ApiKeyCreatedResponse> {
     return __request(OpenAPI, {
       method: "PUT",
       url: "/users/me/api-keys",
@@ -44,7 +44,7 @@ export class UsersService {
    * @returns ApiKeyRead Successful Response
    * @throws ApiError
    */
-  public static deleteApiKey({ apiKeyId }: { apiKeyId: number }): CancelablePromise<ApiKeyRead> {
+  public static deleteById({ apiKeyId }: { apiKeyId: number }): CancelablePromise<ApiKeyRead> {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/users/me/api-keys/{api_key_id}",

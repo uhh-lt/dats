@@ -14,7 +14,7 @@ export class AgreementsService {
    * @returns AgreementResult Successful Response
    * @throws ApiError
    */
-  public static computeAgreement({
+  public static computeAgreements({
     projectId,
     requestBody,
   }: {

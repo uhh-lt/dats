@@ -31,7 +31,7 @@ router = APIRouter(prefix="/users/me/api-keys", tags=["users"])
     response_model=ApiKeyCreatedResponse,
     summary="Generate a new API key with optional expiration.",
 )
-def create_api_key(
+def create(
     *,
     db: DBSession,
     api_key: ApiKeyCreate,
@@ -96,7 +96,7 @@ def get_api_keys(
     response_model=ApiKeyRead,
     summary="Revoke/Delete an API key.",
 )
-def delete_api_key(
+def delete_by_id(
     *,
     db: DBSession,
     api_key_id: int,

@@ -28,6 +28,6 @@ export const agreementQueries = {
       queryFn:
         projectId === undefined || params === undefined
           ? skipToken
-          : () => AgreementsService.computeAgreement({ projectId, requestBody: params }),
+          : () => AgreementsService.computeAgreements({ projectId, requestBody: params }),
     }),
 };

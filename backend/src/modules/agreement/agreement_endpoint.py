@@ -18,7 +18,7 @@ router = project_router("/agreements", tags=["agreements"])
     response_model=AgreementResult,
     summary="Compare the annotations of two annotators: scores, confusion matrix and segments.",
 )
-def compute_agreement(
+def compute_agreements(
     *,
     db: DBSession,
     project_id: int,

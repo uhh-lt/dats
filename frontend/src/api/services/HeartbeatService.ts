@@ -11,7 +11,7 @@ export class HeartbeatService {
    * @returns boolean Successful Response
    * @throws ApiError
    */
-  public static heartbeat(): CancelablePromise<boolean> {
+  public static getHeartbeat(): CancelablePromise<boolean> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/heartbeat",

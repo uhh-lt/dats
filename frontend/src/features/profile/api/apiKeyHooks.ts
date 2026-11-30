@@ -9,7 +9,7 @@ import { apiKeyQueries } from "./apiKeyQueries";
 const useCreateApiKey = () =>
   useMutation({
     mutationKey: [...apiKeyQueries.all(), "createApiKey"],
-    mutationFn: UsersService.createApiKey,
+    mutationFn: UsersService.create,
     meta: {
       datsEvent: "API_KEY_CREATED",
       successMessage: (createdKey: ApiKeyCreatedResponse) => `Created API key ${createdKey.name}`,
@@ -19,7 +19,7 @@ const useCreateApiKey = () =>
 const useDeleteApiKey = () =>
   useMutation({
     mutationKey: [...apiKeyQueries.all(), "deleteApiKey"],
-    mutationFn: UsersService.deleteApiKey,
+    mutationFn: UsersService.deleteById,
     meta: {
       datsEvent: "API_KEY_DELETED",
       successMessage: (deletedKey: ApiKeyRead) => `Deleted API key ${deletedKey.name}`,
