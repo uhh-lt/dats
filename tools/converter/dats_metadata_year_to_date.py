@@ -76,6 +76,8 @@ parser.add_argument(
     dest="dry_run",
 )
 args = parser.parse_args()
+if args.batch_size < 1:
+    parser.error("--batch_size must be at least 1")
 
 new_key: str = args.new_metadata_key or f"{args.metadata_key}_date"
 
@@ -101,6 +103,20 @@ if len(not_number) > 0:
     )
     exit(1)
 
+old_doctypes = {m["doctype"] for m in old_metas}
+not_date = [
+    m
+    for m in project_metadata
+    if m["key"] == new_key and m["doctype"] in old_doctypes and m["metatype"] != "DATE"
+]
+if len(not_date) > 0:
+    print(
+        f"Metadata '{new_key}' already exists with another type than DATE for "
+        f"doctypes {[m['doctype'] for m in not_date]}, choose another "
+        "--new_metadata_key!"
+    )
+    exit(1)
+
 # old project metadata id -> new project metadata id (None in a dry run)
 new_meta_id_by_old: dict[int, int | None] = {}
 for old_meta in old_metas:
@@ -108,12 +124,6 @@ for old_meta in old_metas:
     existing = [
         m for m in project_metadata if m["key"] == new_key and m["doctype"] == doctype
     ]
-    if len(existing) > 0 and existing[0]["metatype"] != "DATE":
-        print(
-            f"Metadata '{new_key}' ({doctype}) already exists with type "
-            f"{existing[0]['metatype']}, choose another --new_metadata_key!"
-        )
-        exit(1)
     if len(existing) > 0:
         print(f"Reusing DATE metadata '{new_key}' ({doctype}).")
         new_meta_id_by_old[old_meta["id"]] = existing[0]["id"]
