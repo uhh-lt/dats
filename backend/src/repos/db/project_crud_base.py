@@ -1,7 +1,7 @@
 from typing import Type
 
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from repos.db.crud_base import (
     CreateDTOType,
@@ -172,3 +172,44 @@ class ProjectCRUDBase(
         self, db: Session, *, project_id: int, id: int, raise_error: bool = False
     ) -> bool:
         return self._exists_pk(db=db, pk=(project_id, id), raise_error=raise_error)
+
+    def _read_own_ancestor(
+        self,
+        db: Session,
+        *,
+        project_id: int,
+        ids: list[int],
+        parent_column: InstrumentedAttribute[int | None],
+    ) -> int | None:
+        """
+        Find a row among `ids` that is its own ancestor in the tree of the project
+        that `parent_column` spans. Reads the flushed parents, so it runs after an
+        update and also sees a cycle that several rows of the update form together.
+
+        Args:
+            project_id: The project of the rows.
+            ids: The rows to check.
+            parent_column: The column of the model that holds the parent id.
+
+        Returns:
+            The first such id, or None if no row of `ids` is its own ancestor.
+        """
+        if not ids:
+            return None
+
+        project_column, id_column = self._pk_columns
+        parent_of: dict[int, int | None] = {
+            id: parent_id
+            for id, parent_id in db.query(id_column, parent_column)
+            .filter(project_column == project_id)
+            .all()
+        }
+        for id in ids:
+            seen = {id}
+            parent_id = parent_of.get(id)
+            while parent_id is not None:
+                if parent_id in seen:
+                    return id
+                seen.add(parent_id)
+                parent_id = parent_of.get(parent_id)
+        return None

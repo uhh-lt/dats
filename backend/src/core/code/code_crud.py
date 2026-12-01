@@ -182,26 +182,18 @@ class CRUDCode(ProjectCRUDBase[CodeORM, CodeCreate, CodeUpdate]):
         # a new parent must not be the code itself or one of its descendants; the
         # check runs on the updated parents, so two codes of one bulk update cannot
         # form a cycle either (the exception rolls the update back)
-        moved = [
-            code.id
-            for code, dto in zip(codes, update_dtos)
-            if dto.parent_id is not None
-        ]
-        if moved:
-            parent_of: dict[int, int | None] = {
-                id: parent_id
-                for id, parent_id in db.query(self.model.id, self.model.parent_id)
-                .filter(self.model.project_id == project_id)
-                .all()
-            }
-            for code_id in moved:
-                seen = {code_id}
-                parent_id = parent_of.get(code_id)
-                while parent_id is not None:
-                    if parent_id in seen:
-                        raise CodeParentCycleError(code_id=code_id)
-                    seen.add(parent_id)
-                    parent_id = parent_of.get(parent_id)
+        cycle_id = self._read_own_ancestor(
+            db=db,
+            project_id=project_id,
+            ids=[
+                code.id
+                for code, dto in zip(codes, update_dtos)
+                if dto.parent_id is not None
+            ],
+            parent_column=self.model.parent_id,
+        )
+        if cycle_id is not None:
+            raise CodeParentCycleError(code_id=cycle_id)
 
         # enabling or disabling a code applies to all its descendants; enabling
         # also enables its ancestors, so the code is reachable from the top
