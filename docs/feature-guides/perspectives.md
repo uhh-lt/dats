@@ -63,6 +63,8 @@ AI clustering is rarely perfect on the first try. The left sidebar provides powe
 - **Add Cluster:** Manually group selected documents into a brand-new, custom cluster.
 - **Accept Assignment:** Mark a document as "Accepted" if it perfectly represents its cluster. This is crucial for the fine-tuning step.
 
+When the RAG Chat feature is enabled, the **Analysis Assistant** tab answers questions about the documents selected on the map. It uses only those selected documents as context. If no documents are selected, it answers without document context; it does not search the whole project.
+
 ### The Right Sidebar (Context & Statistics)
 
 As you navigate the map and select different clusters, the right sidebar dynamically updates to provide context:
