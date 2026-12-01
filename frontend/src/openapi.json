@@ -18510,7 +18510,7 @@
           "sdoc_ids": {
             "anyOf": [{ "items": { "type": "integer" }, "type": "array" }, { "type": "null" }],
             "title": "Sdoc Ids",
-            "description": "The SourceDocuments to answer from; all if null"
+            "description": "The SourceDocuments to answer from; all if null, none if empty"
           },
           "top_k": { "type": "integer", "title": "Top K", "description": "Number of retrieved sentences" },
           "threshold": {
@@ -18526,7 +18526,7 @@
           }
         },
         "type": "object",
-        "required": ["query", "sdoc_ids", "top_k", "threshold", "model"],
+        "required": ["query", "top_k", "threshold", "model"],
         "title": "RAGAnswerRequest"
       },
       "RecomputeClusterTitleAndDescriptionParams": {
