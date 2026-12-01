@@ -12,6 +12,23 @@ from repos.db.project_crud_base import ProjectCRUDBase
 
 
 class CRUDFolder(ProjectCRUDBase[FolderORM, FolderCreate, FolderUpdate]):
+    ### CREATE OPERATIONS ###
+
+    def create_multi(
+        self, db: Session, *, project_id: int, create_dtos: list[FolderCreate]
+    ) -> list[FolderORM]:
+        # a new folder, like a moved one, may only be placed in a NORMAL folder
+        self._read_normal_parents(
+            db=db,
+            project_id=project_id,
+            parent_ids=[
+                dto.parent_id for dto in create_dtos if dto.parent_id is not None
+            ],
+        )
+        return super().create_multi(
+            db=db, project_id=project_id, create_dtos=create_dtos
+        )
+
     ### READ OPERATIONS ###
 
     def read_with_children(
@@ -188,12 +205,9 @@ class CRUDFolder(ProjectCRUDBase[FolderORM, FolderCreate, FolderUpdate]):
         target_ids = [
             target_id for target_id in moves.values() if target_id is not None
         ]
-        targets = self.read_existing_by_ids(
-            db=db, project_id=project_id, ids=target_ids
+        targets = self._read_normal_parents(
+            db=db, project_id=project_id, parent_ids=target_ids
         )
-        for target_folder in targets.values():
-            if target_folder.folder_type != FolderType.NORMAL:
-                raise FolderMoveToNonNormalFolderError(target_folder.id)
 
         # Build the parent map of the tree after the moves: the current parents of
         # all ancestors of the targets (read level by level, in batches), overridden
@@ -229,6 +243,32 @@ class CRUDFolder(ProjectCRUDBase[FolderORM, FolderCreate, FolderUpdate]):
                     raise FolderMoveCycleError(folder_id, target_id)
                 visited.add(ancestor_id)
                 ancestor_id = parent_of[ancestor_id]
+
+    def _read_normal_parents(
+        self, db: Session, *, project_id: int, parent_ids: list[int]
+    ) -> dict[int, FolderORM]:
+        """
+        Read the parent folders of a create or move, which must be NORMAL folders.
+        A parent that does not exist in the project is left to the composite
+        foreign key when the folder is written.
+
+        Args:
+            project_id: The project of the folders.
+            parent_ids: The ids of the parent folders.
+
+        Returns:
+            The existing parent folders by their id.
+
+        Raises:
+            FolderMoveToNonNormalFolderError: If a parent folder is not NORMAL.
+        """
+        parents = self.read_existing_by_ids(
+            db=db, project_id=project_id, ids=parent_ids
+        )
+        for parent in parents.values():
+            if parent.folder_type != FolderType.NORMAL:
+                raise FolderMoveToNonNormalFolderError(parent.id)
+        return parents
 
 
 crud_folder = CRUDFolder(FolderORM)
