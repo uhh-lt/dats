@@ -24,6 +24,17 @@ class NoSessionTokenError(Exception):
         super().__init__(f"The bearer token cannot become a session: {reason}")
 
 
+@exception_handler(status.HTTP_403_FORBIDDEN)
+class UnusableRefreshTokenError(Exception):
+    """Raised when a refresh token is expired or revoked after its grace period.
+    A client never sends such a token, so it may be stolen and the caller revokes
+    all refresh tokens of `user_id`."""
+
+    def __init__(self, user_id: int) -> None:
+        super().__init__("Could not validate credentials")
+        self.user_id = user_id
+
+
 @exception_handler(status.HTTP_400_BAD_REQUEST)
 class InvalidError(Exception):
     def __init__(self, note=None):
