@@ -3,12 +3,16 @@ from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from common.languages_enum import Language
 from core.project.project_orm import ProjectORM
 from feature_test_utils import FeaturelessProject, assert_feature_disabled
+from job_test_utils import HeldJobs
+from modules.crawler.crawler_job import CrawlerJobInput
 from modules.duplicate_finder.duplicate_finder_job import DuplicateFinderInput
 from modules.tag_recommendation.tag_recommendation_dto import (
     TagRecommendationJobInput,
 )
+from systems.artefact_system.artefact_dto import ProcessingSettings
 from systems.job_system.job_service import JobService
 
 from .conftest import TagRecommendationJobs
@@ -159,6 +163,100 @@ def test_start_export_job_rejects_parameters_of_another_type(
 
     assert response.status_code == 422, response.text
     assert "takes" in response.text
+
+
+# --- crawler URLs ------------------------------------------------------------
+# The crawler fetches its URLs from the server: a URL must be http(s) and its
+# host must resolve to public addresses only (`crawler_hosts` resolves names
+# without DNS).
+
+
+def _start_crawler_job(client: TestClient, project_id: int, url: str):
+    payload = CrawlerJobInput(
+        project_id=project_id,
+        urls=[url],
+        settings=ProcessingSettings(
+            extract_images=False,
+            pages_per_chunk=1,
+            language=Language.english,
+            model="default",
+        ),
+    )
+    return client.post(
+        f"/projects/{project_id}/jobs/crawler",
+        json=payload.model_dump(mode="json", exclude={"project_id"}),
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        # a public name
+        pytest.param("https://news.example/article", id="public-name"),
+        # a public IPv4 address
+        pytest.param("http://93.184.215.14/", id="public-ipv4"),
+        # a public IPv6 address
+        pytest.param("http://[2606:4700::1111]/", id="public-ipv6"),
+    ],
+)
+def test_start_crawler_job_accepts_public_http_urls(
+    client: TestClient,
+    test_project: ProjectORM,
+    held_jobs: HeldJobs,
+    crawler_hosts: None,
+    url: str,
+):
+    """A http(s) URL of a public host starts the crawler job."""
+    response = _start_crawler_job(client, test_project.id, url)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["input"]["urls"] == [url]
+
+
+@pytest.mark.parametrize(
+    "url,reason",
+    [
+        # another scheme than http(s)
+        pytest.param("file:///etc/passwd", "scheme", id="file"),
+        pytest.param("ftp://news.example/file", "scheme", id="ftp"),
+        # no host
+        pytest.param("http:///path", "no host", id="no-host"),
+        # loopback, private, link-local and unspecified addresses
+        pytest.param("http://127.0.0.1/", "non-public", id="loopback-ipv4"),
+        pytest.param("http://[::1]/", "non-public", id="loopback-ipv6"),
+        pytest.param("http://[::ffff:127.0.0.1]/", "non-public", id="mapped-ipv4"),
+        pytest.param("http://2130706433/", "non-public", id="decimal-ipv4"),
+        pytest.param("http://10.0.0.5/", "non-public", id="private-ipv4"),
+        pytest.param("http://192.168.1.1:8080/", "non-public", id="private-port"),
+        pytest.param("http://[fd00::1]/", "non-public", id="private-ipv6"),
+        pytest.param("http://169.254.169.254/", "non-public", id="link-local"),
+        pytest.param("http://0.0.0.0/", "non-public", id="unspecified"),
+        pytest.param("http://224.0.0.1/", "non-public", id="multicast"),
+        # names that resolve to such addresses
+        pytest.param("http://localhost/", "non-public", id="localhost"),
+        pytest.param("https://intranet.example/", "non-public", id="private-name"),
+        # a name that cannot be resolved
+        pytest.param("http://unknown.example/", "resolved", id="unresolvable"),
+        # no valid URL
+        pytest.param("http://[::1/", "valid URL", id="malformed"),
+    ],
+)
+def test_start_crawler_job_rejects_urls_of_non_public_hosts(
+    client: TestClient,
+    test_project: ProjectORM,
+    held_jobs: HeldJobs,
+    crawler_hosts: None,
+    url: str,
+    reason: str,
+):
+    """A URL the server must not fetch answers 422 at the start; the message
+    names the URL and the reason, and no job is started."""
+    response = _start_crawler_job(client, test_project.id, url)
+
+    assert response.status_code == 422, response.text
+    assert url in response.text
+    assert reason in response.text
+    assert held_jobs.jobs() == []
 
 
 def test_start_job_of_a_non_member_is_forbidden(
