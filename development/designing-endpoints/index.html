@@ -1,0 +1,3578 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://dats.science/development/designing-endpoints/">
+      
+      
+        <link rel="prev" href="../module-architecture/">
+      
+      
+        <link rel="next" href="../../admin/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/dats-favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Designing Endpoints - Discourse Analysis Tool Suite</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/custom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#designing-endpoints" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Discourse Analysis Tool Suite" class="md-header__button md-logo" aria-label="Discourse Analysis Tool Suite" data-md-component="logo">
+      
+  <img src="../../assets/dats-logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Discourse Analysis Tool Suite
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Designing Endpoints
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/uhh-lt/dats" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    uhh-lt/dats
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../feature-guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../workflows/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Workflows
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../faq/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  FAQ
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../admin/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Admin
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Discourse Analysis Tool Suite" class="md-nav__button md-logo" aria-label="Discourse Analysis Tool Suite" data-md-component="logo">
+      
+  <img src="../../assets/dats-logo.svg" alt="logo">
+
+    </a>
+    Discourse Analysis Tool Suite
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/uhh-lt/dats" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    uhh-lt/dats
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core-concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dats-workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DATS Workspace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../feature-guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/project-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project View
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/search-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search View
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/semantic-search-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semantic Search View
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/annotation-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Annotation View
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/logbook-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logbook View
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/whiteboard-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Whiteboard View
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../feature-guides/analysis/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_8" id="__nav_3_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/analysis/annotation-tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Annotation Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/analysis/annotator-agreement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Annotator Agreement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/analysis/code-frequency-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code Frequency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/analysis/concept-over-time-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concept Over Time Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/analysis/timeline-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timeline Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/analysis/word-frequency-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Word Frequency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/llm-assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM Assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/experiment-studio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experiment Studio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/mcp-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Tools via MCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/perspectives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Perspectives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/classifier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classifier
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_15" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../feature-guides/tools/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_15" id="__nav_3_15_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_15_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_15">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tools
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/tools/document-sampler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document Sampler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/tools/duplicate-finder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duplicate Finder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/tools/health-view/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Health View
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/document-upload/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Document Upload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/project-features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-guides/export-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export & Import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_19" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../technical-details/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical Details
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_19" id="__nav_3_19_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_19">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Technical Details
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical-details/preprocessing-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preprocessing Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../workflows/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workflows
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../workflows/workflow-frame-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frame Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../workflows/workflow-tracking-word-senses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tracking Word Sense Evolution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Server & API Keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../worktrees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Git Worktrees
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../websockets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WebSockets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../github-action-runner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configure GitHub Action Runners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../github-agentic-workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Agentic Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Module Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designing Endpoints
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designing Endpoints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Method
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Path
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Path">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-item" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Item
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 End
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-bulk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Bulk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.5 Links
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Input
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Input">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 GET
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-everything-else" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Everything else
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-acting-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Acting user
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-special-places" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Special places
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Special places">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-me" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 me
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-names-in-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Names in the code
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Names in the code">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-handler-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 Handler names
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-path-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 Path parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-tags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Tags
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-new-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a new endpoint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kept-exceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kept exceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../admin/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Admin
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/gpu-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/project-doctor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project Doctor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Method
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Path
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Path">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-item" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Item
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 End
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-bulk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Bulk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.5 Links
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Input
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Input">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 GET
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-everything-else" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Everything else
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-acting-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Acting user
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-special-places" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Special places
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Special places">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-me" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 me
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-names-in-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Names in the code
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Names in the code">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-handler-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 Handler names
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-path-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 Path parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-tags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Tags
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-new-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a new endpoint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kept-exceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kept exceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="designing-endpoints">Designing Endpoints</h1>
+<p>This page explains how the REST API of DATS is shaped, so that a new endpoint looks like the ones that exist and other developers can guess its route, method and body without reading the code. Every rule is one sentence, followed by real routes of DATS and a short note on the case each one shows.</p>
+<p>The same rules, as one-sentence bullets for coding agents, live in <code>.github/instructions/backend-endpoint.instructions.md</code> (section "REST Design"). If this page and that file ever disagree, fix the disagreement.</p>
+<p>Unless a route starts with <code>/users</code>, <code>/authentication</code>, <code>/info</code>, <code>/heartbeat</code> or <code>/projects</code> itself, every route on this page lives below <code>/projects/{project_id}</code>: the project is the tenant, and every row of a project is identified by <code>(project_id, id)</code> (see ADR 0013).</p>
+<p>A path is read from left to right: method, start, item, end. Then come the input, the output, the special places and the names in the code.</p>
+<h2 id="1-method">1. Method</h2>
+<p><strong>The method says what happens.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /codes/{code_id}</code></td>
+<td>reads</td>
+</tr>
+<tr>
+<td><code>PUT /codes</code></td>
+<td>creates</td>
+</tr>
+<tr>
+<td><code>PUT /authentication/register</code></td>
+<td>creates, also outside a project</td>
+</tr>
+<tr>
+<td><code>PATCH /codes/{code_id}</code></td>
+<td>changes stored state</td>
+</tr>
+<tr>
+<td><code>DELETE /codes/{code_id}</code></td>
+<td>deletes</td>
+</tr>
+<tr>
+<td><code>POST /code-frequencies</code></td>
+<td>computes, stores nothing</td>
+</tr>
+<tr>
+<td><code>POST /jobs/perspectives</code></td>
+<td>starts a job</td>
+</tr>
+</tbody>
+</table>
+<p>Many public APIs use <code>POST</code> for every write; DATS picks the method by the effect, also for an action: marking a memo as recent changes state (<code>PATCH /memos/{memo_id}/mark-recent</code>), duplicating creates a row (<code>PUT /whiteboards/{whiteboard_id}/duplicate</code>).</p>
+<h2 id="2-path">2. Path</h2>
+<h3 id="21-start">2.1 Start</h3>
+<p><strong>A plural kebab-case noun. It is the thing itself if it carries the module's name, else the module namespace plus the thing. One router per endpoint file; all routes of a router share their first path segment, and the router sets the tag.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/codes</code></td>
+<td>stored thing, carries the module's name</td>
+</tr>
+<tr>
+<td><code>/code-frequencies</code></td>
+<td>computed thing, carries the module's name</td>
+</tr>
+<tr>
+<td><code>/perspectives/aspects</code>, <code>/perspectives/aspects/{aspect_id}/clusters</code></td>
+<td>module with several things: namespace plus thing</td>
+</tr>
+<tr>
+<td><code>/statistics/codes</code>, <code>/llm-assistant/existing-annotation-counts</code></td>
+<td>thing does not carry the module's name: namespace plus thing</td>
+</tr>
+</tbody>
+</table>
+<p>For example, <code>core/user</code> has <code>me_endpoint.py</code> (<code>/users/me</code>), <code>members_endpoint.py</code> (<code>/members</code>) and <code>virtual_users_endpoint.py</code> (<code>/virtual-users</code>). The router of a project route comes from <code>project_router(...)</code>, which checks the membership (and the module's feature) for every route.</p>
+<h3 id="22-item">2.2 Item</h3>
+<p><strong>One thing is <code>/{&lt;entity&gt;_id}</code>. A child with exactly one owner is nested one level below it. A thing that refers to several others stays flat and is filtered by them in the query.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/codes/{code_id}</code></td>
+<td>one item</td>
+</tr>
+<tr>
+<td><code>/experiments/{experiment_id}/runs</code></td>
+<td>the runs of one experiment: nested collection</td>
+</tr>
+<tr>
+<td><code>/experiments/{experiment_id}/runs/{run_id}</code></td>
+<td>a run exists only inside its experiment: nested item</td>
+</tr>
+<tr>
+<td><code>/span-annotations/{span_annotation_id}</code></td>
+<td>an annotation refers to a document, a code and a user: flat</td>
+</tr>
+<tr>
+<td><code>GET /span-annotations?sdoc_id=&amp;code_id=&amp;user_id=</code></td>
+<td>the flat thing is filtered by what it refers to</td>
+</tr>
+<tr>
+<td>not <code>/experiments/{experiment_id}/runs/{run_id}/…/…</code></td>
+<td>never deeper than one level</td>
+</tr>
+</tbody>
+</table>
+<p>A nested child of another parent answers 404. Links between two things have their own rule: see <a href="#25-links">2.5</a>.</p>
+<h3 id="23-end">2.3 End</h3>
+<p><strong>Nothing for plain create, read, update, delete. A noun if the request returns data: plural when the answer holds several results, which includes a list, a page of results and a map with one result per key; singular when it is one thing. A verb if it does something.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PATCH /codes/{code_id}</code></td>
+<td>plain update: no extra segment</td>
+</tr>
+<tr>
+<td><code>GET /source-documents/{sdoc_id}/siblings</code></td>
+<td>a list: plural noun</td>
+</tr>
+<tr>
+<td><code>POST /search/memos</code></td>
+<td>a page of results: plural noun</td>
+</tr>
+<tr>
+<td><code>POST /tags/counts</code></td>
+<td>a map with one result per key (per tag): plural noun</td>
+</tr>
+<tr>
+<td><code>GET /source-documents/count</code></td>
+<td>one number: singular noun</td>
+</tr>
+<tr>
+<td><code>POST /perspectives/aspects/{aspect_id}/visualization</code></td>
+<td>one object: singular noun</td>
+</tr>
+<tr>
+<td><code>POST /memos/suggestion</code></td>
+<td>one text: singular noun</td>
+</tr>
+<tr>
+<td><code>PUT /whiteboards/{whiteboard_id}/duplicate</code></td>
+<td>does something to one item: verb</td>
+</tr>
+<tr>
+<td><code>PATCH /search-views/reorder</code></td>
+<td>does something to the collection: verb</td>
+</tr>
+<tr>
+<td><code>POST /doc-processing/upload</code></td>
+<td>does something in a module: verb below the namespace</td>
+</tr>
+</tbody>
+</table>
+<p>A noun or verb sub-path of the collection is declared before <code>/{&lt;entity&gt;_id}</code>, so FastAPI does not read it as an id.</p>
+<h3 id="24-bulk">2.4 Bulk</h3>
+<p><strong><code>/bulk</code> with the method of the single route and a list body.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT /span-annotations/bulk</code></td>
+<td>creates many</td>
+</tr>
+<tr>
+<td><code>PATCH /codes/bulk</code></td>
+<td>updates many</td>
+</tr>
+<tr>
+<td><code>DELETE /memos/bulk</code></td>
+<td>deletes many</td>
+</tr>
+<tr>
+<td><code>PATCH /tags/bulk/source-documents/replace</code></td>
+<td>an action on many</td>
+</tr>
+</tbody>
+</table>
+<p>A bulk route answers in the order of its request.</p>
+<h3 id="25-links">2.5 Links</h3>
+<p><strong>A link between two things lives under the thing that groups: a span group groups annotations, a tag groups documents. The other side reads it with a filter.</strong></p>
+<p>One link at a time:</p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT /span-groups/{span_group_id}/span-annotations/{span_annotation_id}</code></td>
+<td>add one</td>
+</tr>
+<tr>
+<td><code>DELETE /span-groups/{span_group_id}/span-annotations/{span_annotation_id}</code></td>
+<td>remove one</td>
+</tr>
+<tr>
+<td><code>GET /span-groups/{span_group_id}/span-annotations</code></td>
+<td>list the members of a group</td>
+</tr>
+<tr>
+<td><code>GET /span-groups?user_id=&amp;span_annotation_id=</code>, <code>GET /tags?sdoc_id=</code></td>
+<td>list from the other side</td>
+</tr>
+</tbody>
+</table>
+<p>Many links at a time, with <code>bulk</code> in the place of the group's id:</p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Body</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT /tags/bulk/source-documents</code></td>
+<td>tag ids, document ids</td>
+<td>add many: every tag to every document</td>
+</tr>
+<tr>
+<td><code>DELETE /tags/bulk/source-documents</code></td>
+<td>tag ids, document ids</td>
+<td>remove many: every tag from every document</td>
+</tr>
+<tr>
+<td><code>PATCH /tags/bulk/source-documents</code></td>
+<td>document ids, tags to add, tags to remove</td>
+<td>change many: the same additions and removals on every document</td>
+</tr>
+<tr>
+<td><code>PATCH /tags/bulk/source-documents/replace</code></td>
+<td>per document its complete list of tag ids</td>
+<td>replace: each document ends with exactly the given tags</td>
+</tr>
+</tbody>
+</table>
+<p>These eight are what a link may offer; no operation is mandatory, and a link offers only those that have a caller. The span groups have no bulk routes, and the tags have no single add or remove.</p>
+<h2 id="3-input">3. Input</h2>
+<h3 id="31-get">3.1 GET</h3>
+<p><strong>Everything in the query: filters, sorting, paging. A filter may be required where the list makes no sense without it. No <code>/by-…</code> paths.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /tags?sdoc_id=</code></td>
+<td>filter by a related thing</td>
+</tr>
+<tr>
+<td><code>GET /memos?recent=true&amp;limit=</code></td>
+<td>filter and limit</td>
+</tr>
+<tr>
+<td><code>GET /source-documents/count?status=</code></td>
+<td>filter on a noun sub-path</td>
+</tr>
+<tr>
+<td><code>GET /span-annotations?user_id=</code></td>
+<td>a required filter</td>
+</tr>
+</tbody>
+</table>
+<p>The filters are query parameters of the collection, never one route per filter combination (<code>GET /source-documents?filename=</code>, not <code>GET /source-documents/by-filename</code>).</p>
+<h3 id="32-everything-else">3.2 Everything else</h3>
+<p><strong>One body DTO, no query parameters. A read that needs a body is a <code>POST</code>.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT /codes</code> with <code>CodeCreate</code></td>
+<td>create</td>
+</tr>
+<tr>
+<td><code>POST /code-frequencies/occurrences</code> with <code>CodeOccurrenceRequest</code></td>
+<td>computation</td>
+</tr>
+<tr>
+<td><code>POST /tags/counts</code> with <code>TagCountRequest</code></td>
+<td>read with an id list: body, so <code>POST</code></td>
+</tr>
+<tr>
+<td><code>POST /search/source-documents</code> with filter, sorts, <code>page_number</code>, <code>page_size</code></td>
+<td>search with a filter tree: all in the body</td>
+</tr>
+<tr>
+<td><code>PATCH /codes/bulk</code> with a list</td>
+<td>bulk: the body is the list</td>
+</tr>
+</tbody>
+</table>
+<p>The body DTO lives in the module's <code>*_dto.py</code>; there are no loose <code>Body()</code> fields. A bare list body is only allowed on a bulk route. A read whose input fits into a URL is a <code>GET</code> (3.1). A test in <code>backend/test/guards/test_rest_rules.py</code> reads the OpenAPI schema and fails when a route breaks this rule.</p>
+<h3 id="33-acting-user">3.3 Acting user</h3>
+<p><strong>The logged-in user. <code>user_id</code> only as a filter, or in the body where a virtual user may act.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT /codes</code></td>
+<td>no <code>user_id</code>: the logged-in user</td>
+</tr>
+<tr>
+<td><code>PUT /span-annotations</code> with optional <code>user_id</code> in the body</td>
+<td>annotating as a virtual user</td>
+</tr>
+<tr>
+<td><code>GET /span-annotations?user_id=</code></td>
+<td><code>user_id</code> as a filter</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-files">3.4 Files</h3>
+<p><strong>Form fields next to the files.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /doc-processing/upload</code></td>
+<td>files plus form fields</td>
+</tr>
+<tr>
+<td><code>POST /jobs/import</code></td>
+<td>file plus its job type</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-output">4. Output</h2>
+<p><strong>Always 200 with a body. Errors by cause. Lists in a defined order.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DELETE /codes/{code_id}</code> → 200 with the deleted code</td>
+<td>no empty answers</td>
+</tr>
+<tr>
+<td>400</td>
+<td>a rule of the domain is broken</td>
+</tr>
+<tr>
+<td>403</td>
+<td>not a member, or the feature is disabled</td>
+</tr>
+<tr>
+<td>404</td>
+<td>an id in the path or one the route reads does not exist in this project</td>
+</tr>
+<tr>
+<td>409</td>
+<td>a foreign key or unique constraint is violated, or a state does not allow the request</td>
+</tr>
+<tr>
+<td>422</td>
+<td>the request is malformed</td>
+</tr>
+</tbody>
+</table>
+<p>An id of another project therefore answers 404 in the path, 409 as a reference in the body of a write (the composite foreign key rejects it), and matches nothing as a filter. Endpoint code raises the domain exceptions of the module's <code>*_exceptions.py</code>, never <code>ValueError</code>, <code>Exception</code> or <code>assert</code>. A list comes in a defined, complete order: a read in the order of its CRUD's <code>ORDER BY</code>, ending with the row's key.</p>
+<h2 id="5-special-places">5. Special places</h2>
+<h3 id="51-jobs">5.1 Jobs</h3>
+<p><strong>A job type is started and read under <code>/jobs/&lt;job-type&gt;</code>. An action, a verb on one item or below a namespace, may also start a job.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /jobs/perspectives</code></td>
+<td>start, whole input in the body</td>
+</tr>
+<tr>
+<td><code>GET /jobs/perspectives/{job_id}</code></td>
+<td>read one job</td>
+</tr>
+<tr>
+<td><code>POST /jobs/classifier/{job_id}/abort</code></td>
+<td>action on a job</td>
+</tr>
+<tr>
+<td><code>POST /concept-over-time-analyses/{cota_id}/refine</code></td>
+<td>a verb on one item that starts a job</td>
+</tr>
+<tr>
+<td><code>POST /doc-processing/upload</code></td>
+<td>a verb below a namespace that starts a job</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-me">5.2 me</h3>
+<p><strong>Everything personal below <code>/users/me</code>. No route takes another user's id outside a project.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /users/me</code></td>
+<td>the logged-in user</td>
+</tr>
+<tr>
+<td><code>PUT /users/me/api-keys</code></td>
+<td>a personal thing</td>
+</tr>
+<tr>
+<td><code>GET /users/me/projects</code></td>
+<td>my projects</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-names-in-the-code">6. Names in the code</h2>
+<h3 id="61-handler-names">6.1 Handler names</h3>
+<p><strong>Standard names for the main thing of a file; a child keeps its entity; otherwise named like the path.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create</code>, <code>get_by_id</code>, <code>get_by_project</code>, <code>update_by_id</code>, <code>delete_by_id</code>, <code>update_bulk</code></td>
+<td>the main thing</td>
+</tr>
+<tr>
+<td><code>create_run</code>, <code>update_cluster</code>, <code>add_span_annotation</code></td>
+<td>a child in the same file</td>
+</tr>
+<tr>
+<td><code>duplicate</code>, <code>reorder</code></td>
+<td>an action: its path verb</td>
+</tr>
+<tr>
+<td><code>compute_code_frequencies</code></td>
+<td>a computation: verb plus the path noun</td>
+</tr>
+</tbody>
+</table>
+<p>The handler name becomes the method of the generated frontend client and, with the tag, the MCP tool name, so it is chosen with care.</p>
+<h3 id="62-path-parameters">6.2 Path parameters</h3>
+<p><strong><code>{&lt;entity&gt;_id}</code> in snake_case, the same name in every route.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{search_view_id}</code></td>
+<td>full entity name</td>
+</tr>
+<tr>
+<td><code>{sdoc_id}</code>, <code>{cota_id}</code></td>
+<td>the fixed abbreviations</td>
+</tr>
+<tr>
+<td><code>{run_id}</code> below <code>/experiments/{experiment_id}</code></td>
+<td>a nested child drops its parent's name</td>
+</tr>
+</tbody>
+</table>
+<h3 id="63-tags">6.3 Tags</h3>
+<p><strong>The first segment of the path in camelCase, set by the router.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/span-annotations</code> → <code>spanAnnotations</code></td>
+<td>kebab-case path, camelCase tag</td>
+</tr>
+<tr>
+<td><code>/code-frequencies</code> → <code>codeFrequencies</code></td>
+<td>the plural stays</td>
+</tr>
+<tr>
+<td><code>/perspectives/aspects</code> → <code>perspectives</code></td>
+<td>a namespace module: the namespace</td>
+</tr>
+<tr>
+<td><code>/statistics/codes</code> → <code>statistics</code></td>
+<td>a namespace module: the namespace</td>
+</tr>
+<tr>
+<td><code>/jobs/…</code> → <code>jobs</code></td>
+<td>all job routes share one tag</td>
+</tr>
+<tr>
+<td><code>/projects/{project_id}</code> → <code>projects</code></td>
+<td>the project itself</td>
+</tr>
+</tbody>
+</table>
+<p>The tag names the service of the generated frontend client (<code>SpanAnnotationsService</code>) and starts the operation ids and MCP tool names (operation id <code>spanAnnotations-create</code>, tool <code>spanAnnotations_create</code>). The router sets it, and no route sets a tag of its own; the tag <code>mcp</code> follows on the routers whose routes the MCP server offers as tools. A test in <code>backend/test/guards/test_rest_rules.py</code> checks every tag against its path.</p>
+<h2 id="adding-a-new-endpoint">Adding a new endpoint</h2>
+<ol>
+<li>Find the module the route belongs to and the endpoint file of the route's first path segment; add a module only for a new capability.</li>
+<li>Choose the method by the effect, and <code>GET</code> or <code>POST</code> for a read by its input.</li>
+<li>Build the path from left to right: the start (thing or namespace plus thing), the item (nested or flat), the end (nothing, a noun in the right number, or a verb).</li>
+<li>Put the whole input into one body DTO in the module's <code>*_dto.py</code>, unless the route is a <code>GET</code>.</li>
+<li>Name the handler after the rules above; it becomes the client method.</li>
+<li>Read every path id within the project, and let the composite foreign keys reject body references of another project.</li>
+<li>Add the tests: the endpoint test file of the module, and the tables of the guard tests in <code>backend/test/guards/</code> (see <code>backend-tests.instructions.md</code>).</li>
+<li>Regenerate the frontend client with <code>just update-api</code> and adapt the callers.</li>
+</ol>
+<h2 id="kept-exceptions">Kept exceptions</h2>
+<ul>
+<li><strong>Tag recommendations</strong>: the tag recommendation routes (<code>PATCH /tag-recommendations/review</code>, <code>GET /jobs/tag-recommendation/{job_id}/recommendations</code>) keep their shape until issue #976.</li>
+<li><strong>Authentication</strong>: all <code>/authentication</code> routes follow the login standards and the proxy, and their status codes stay: <code>POST /authentication/login</code> keeps the OAuth2 password form, <code>POST /authentication/logout</code> and <code>/refresh-access</code> are session actions next to it, <code>GET /authentication/oidc/callback</code> is the redirect URI registered at the identity provider, <code>GET /authentication/check-content-access</code> answers only a status (the proxy reads nothing else), <code>GET /authentication/oidc/login</code> answers a redirect to the identity provider, and <code>POST /authentication/logout</code> and <code>/sync-session</code> answer without a body.</li>
+<li><strong>Heartbeat</strong>: <code>GET /heartbeat</code> starts with a singular noun outside <code>/info</code>; it is the liveness check of load balancers and monitors.</li>
+<li><strong>Whiteboard content</strong>: the ids inside the content of a whiteboard (<code>PATCH /whiteboards/{whiteboard_id}</code>) are stored without a read; the content is the canvas of the frontend, saved whole, and keeps nodes of objects deleted since, and <code>GET /whiteboards/{whiteboard_id}/data</code> reads them within the project.</li>
+<li><strong>Two routers</strong>: <code>project_endpoint.py</code> has a second router for <code>PUT /projects</code>, which creates a project outside every project and so cannot sit on the project router that checks the membership.</li>
+<li><strong>Root redirect</strong>: <code>GET /</code> (a browser redirect to the docs) has no path segment and is hidden from the schema; it sits on the router of <code>info_endpoint.py</code>, which therefore has no prefix.</li>
+<li><strong>Members</strong>: <code>PUT /members</code> takes the email of the invited user in its body, so it cannot be <code>/members/{user_id}</code>; <code>GET /members</code> and <code>DELETE /members/{user_id}</code> follow the rules.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../module-architecture/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Module Architecture">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Module Architecture
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../admin/" class="md-footer__link md-footer__link--next" aria-label="Next: Admin">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Admin
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 HCDS, University of Hamburg
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/uhh-lt/dats" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://hub.docker.com/u/uhhlt" target="_blank" rel="noopener" title="hub.docker.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M349.9 236.3h-66.1v-59.4h66.1zm0-204.3h-66.1v60.7h66.1zm78.2 144.8H362v59.4h66.1zm-156.3-72.1h-66.1v60.1h66.1zm78.1 0h-66.1v60.1h66.1zm276.8 100c-14.4-9.7-47.6-13.2-73.1-8.4-3.3-24-16.7-44.9-41.1-63.7l-14-9.3-9.3 14c-18.4 27.8-23.4 73.6-3.7 103.8-8.7 4.7-25.8 11.1-48.4 10.7H2.4c-8.7 50.8 5.8 116.8 44 162.1 37.1 43.9 92.7 66.2 165.4 66.2 157.4 0 273.9-72.5 328.4-204.2 21.4.4 67.6.1 91.3-45.2 1.5-2.5 6.6-13.2 8.5-17.1zm-511.1-27.9h-66v59.4h66.1v-59.4zm78.1 0h-66.1v59.4h66.1zm78.1 0h-66.1v59.4h66.1zm-78.1-72.1h-66.1v60.1h66.1z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://www.linkedin.com/company/hcds-uhh" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.indexes", "navigation.footer"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/custom-footer.js"></script>
+      
+    
+  </body>
+</html>
