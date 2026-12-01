@@ -16,6 +16,12 @@ from core.annotation.span_annotation_service import SpanAnnotationService
 from core.annotation.span_group_crud import crud_span_group
 from core.annotation.span_group_dto import SpanGroupCreate
 from core.annotation.span_group_service import SpanGroupService
+from core.artefacts.sentence_embeddings.sentence_embedding_crud import (
+    crud_sentence_embedding,
+)
+from core.artefacts.sentence_embeddings.sentence_embedding_dto import (
+    SentenceObjectIdentifier,
+)
 from core.artefacts.word_frequencies.word_frequency_crud import crud_word_frequency
 from core.artefacts.word_frequencies.word_frequency_dto import WordFrequencyCreate
 from core.code.code_crud import crud_code
@@ -38,7 +44,10 @@ from core.user.user_dto import UserCreate
 from core.user.user_orm import UserORM
 from dats_test_utils import create_text_document
 from feature_test_utils import create_project_with_features
+from modules.simsearch.image_embedding_crud import crud_image_embedding
+from modules.simsearch.image_embedding_dto import ImageObjectIdentifier
 from pipeline_test_utils import set_step_status
+from repos.vector.weaviate_repo import WeaviateRepo
 
 
 class ProjectWithTags(TypedDict):
@@ -482,3 +491,40 @@ def project_with_notes(db_session: Session, test_project) -> ProjectWithNotes:
         note_ids.append(note.id)
     db_session.commit()
     return {"project_id": p, "note_ids": note_ids}
+
+
+class SdocFilteredEmbeddings(TypedDict):
+    project_id: int
+    sdoc_ids: list[int]
+
+
+@pytest.fixture(scope="function")
+def sdoc_filtered_embeddings(test_project: ProjectORM) -> SdocFilteredEmbeddings:
+    """
+    This fixture sets up the following embeddings in `test_project`, without
+    documents in the database (the embedding CRUDs do not read it):
+
+    - Sentence collection: sentence 0 of document 1 and sentence 0 of document 2.
+    - Image collection: document 1 and document 2.
+    - Every embedding is [1, 0, 0, 0].
+
+    Derived behavior:
+
+    - A search near [1, 0, 0, 0] with any threshold up to 1 finds every
+      embedding the document filter lets through.
+    """
+    client = WeaviateRepo().get_client()
+    sdoc_ids = [1, 2]
+    crud_sentence_embedding.create_multi(
+        client,
+        project_id=test_project.id,
+        ids=[SentenceObjectIdentifier(sdoc_id=i, sentence_id=0) for i in sdoc_ids],
+        embeddings=[[1.0, 0.0, 0.0, 0.0] for _ in sdoc_ids],
+    )
+    crud_image_embedding.create_multi(
+        client,
+        project_id=test_project.id,
+        ids=[ImageObjectIdentifier(sdoc_id=i) for i in sdoc_ids],
+        embeddings=[[1.0, 0.0, 0.0, 0.0] for _ in sdoc_ids],
+    )
+    return {"project_id": test_project.id, "sdoc_ids": sdoc_ids}

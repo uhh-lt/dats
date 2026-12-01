@@ -57,7 +57,7 @@ class SimSearchService(metaclass=SingletonMeta):
         sdoc_ids, _ = filter_sdoc_ids(
             db=db, project_id=project_id, folder_id=None, filter=filter
         )
-        # the CRUD searches all documents for no ids
+        # no documents: no hits, without encoding the query
         if not sdoc_ids:
             return []
         results = crud_sentence_embedding.search_near_vector_in_sdoc_ids(
@@ -94,7 +94,7 @@ class SimSearchService(metaclass=SingletonMeta):
         sdoc_ids, _ = filter_sdoc_ids(
             db=db, project_id=project_id, folder_id=None, filter=filter
         )
-        # the CRUD searches all documents for no ids
+        # no documents: no hits, without encoding the query
         if not sdoc_ids:
             return []
         results = crud_image_embedding.search_near_vector_in_sdoc_ids(
