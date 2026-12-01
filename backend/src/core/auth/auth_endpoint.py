@@ -18,6 +18,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.orm import Session
 
 from common.dependencies import (
     DBSession,
@@ -26,12 +27,17 @@ from common.dependencies import (
     reusable_oauth2_scheme,
 )
 from config import conf
-from core.auth.auth_exceptions import NoSessionTokenError, credentials_exception
+from core.auth.auth_exceptions import (
+    NoSessionTokenError,
+    UnusableRefreshTokenError,
+    credentials_exception,
+)
 from core.auth.auth_service import AuthService
 from core.auth.authz_user import AuthzUser
 from core.auth.oauth_service import OAuthService
 from core.auth.refresh_token_crud import crud_refresh_token
 from core.auth.refresh_token_dto import RefreshAccessTokenData, RefreshTokenCreate
+from core.auth.refresh_token_orm import RefreshTokenORM
 from core.auth.security import decode_jwt, generate_jwt, generate_refresh_token
 from core.user.user_crud import crud_user
 from core.user.user_dto import (
@@ -41,6 +47,7 @@ from core.user.user_dto import (
     UserRead,
 )
 from core.user.user_orm import UserORM
+from repos.db.sql_repo import SQLRepo
 from repos.mail_repo import MailRepo
 
 CONTENT_PATH = re.compile(r"/content/projects/([0-9]+)/")
@@ -227,7 +234,7 @@ def logout(
     dto: RefreshAccessTokenData,
     response: Response,
 ) -> None:
-    token = crud_refresh_token.read_and_verify(db, token_str=dto.refresh_token)
+    token = _read_usable_refresh_token(db, token_str=dto.refresh_token)
     crud_refresh_token.revoke(db, token=token)
     response.delete_cookie(AUTHORIZATION, secure=True, httponly=True, samesite="strict")
 
@@ -243,7 +250,7 @@ def refresh_access(
     dto: RefreshAccessTokenData,
     response: Response,
 ) -> UserAuthorizationHeaderData:
-    token = crud_refresh_token.read_and_verify(db, token_str=dto.refresh_token)
+    token = _read_usable_refresh_token(db, token_str=dto.refresh_token)
     crud_refresh_token.revoke(db, token=token)
     # Remove very old refresh tokens to prevent our database from filling up
     crud_refresh_token.delete_old_refresh_tokens(db, user_id=token.user_id)
@@ -298,6 +305,18 @@ def sync_session(
         httponly=True,
         samesite="strict",
     )
+
+
+def _read_usable_refresh_token(db: Session, *, token_str: str) -> RefreshTokenORM:
+    """The refresh token if it is usable. A client never sends an expired or
+    revoked token, so it may be stolen: all refresh tokens of its user are revoked
+    in a transaction of their own, as the error rolls back the request's."""
+    try:
+        return crud_refresh_token.read_and_verify(db, token_str=token_str)
+    except UnusableRefreshTokenError as error:
+        with SQLRepo().transaction() as revoke_db:
+            crud_refresh_token.revoke_by_user(revoke_db, user_id=error.user_id)
+        raise credentials_exception from error
 
 
 def _new_refresh_token(*, user_id: int) -> RefreshTokenCreate:

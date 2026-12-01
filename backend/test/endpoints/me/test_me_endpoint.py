@@ -73,6 +73,26 @@ def test_update_me(
     assert user.id == test_user.id
 
 
+def test_update_me_password_replaces_the_login_password(
+    client: TestClient, test_user: UserRead
+):
+    """After a password change the user logs in with the new password only, so
+    the password is stored as a new hash, not as given."""
+    old_password = "MyTestPassword123"  # dats_test_utils.create_test_user
+    new_password = "newpassword123"
+
+    resp = client.patch("/users/me", json={"password": new_password})
+
+    assert resp.status_code == 200, resp.text
+    assert new_password not in resp.text
+    for password, expected_status in [(new_password, 200), (old_password, 403)]:
+        login = client.post(
+            "/authentication/login",
+            data={"username": test_user.email, "password": password},
+        )
+        assert login.status_code == expected_status, login.text
+
+
 # ===========================================================================
 # DELETE ME (DELETE /users/me) TESTS
 # ===========================================================================

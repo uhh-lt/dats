@@ -4,7 +4,10 @@ from sqlalchemy import and_, delete, or_, update
 from sqlalchemy.orm import Session, joinedload
 
 from config import conf
-from core.auth.auth_exceptions import credentials_exception
+from core.auth.auth_exceptions import (
+    UnusableRefreshTokenError,
+    credentials_exception,
+)
 from core.auth.refresh_token_dto import RefreshTokenCreate
 from core.auth.refresh_token_orm import RefreshTokenORM
 from repos.db.crud_base import SQLCRUDBase, UpdateNotAllowed
@@ -39,17 +42,9 @@ class CRUDRefreshToken(
         ) > token.revoked_at + timedelta(seconds=10)
 
         if is_expired or is_revoked:
-            # if the token was already revoked,
-            # revoke all other refresh and access tokens as well.
-            # revoked refresh tokens will never be used by the frontend,
-            # so someone trying to use one indicates malicious activity
-            revoke_statement = (
-                update(RefreshTokenORM)
-                .where(RefreshTokenORM.user_id == token.user_id)
-                .values(revoked_at=datetime.now(UTC))
-            )
-            db.execute(revoke_statement)
-            raise credentials_exception
+            # the caller revokes all tokens of the user (`revoke_by_user`) in a
+            # transaction of its own, as the error rolls back the current one
+            raise UnusableRefreshTokenError(user_id=token.user_id)
 
         return token
 
@@ -80,6 +75,24 @@ class CRUDRefreshToken(
         db.flush()
         db.refresh(token)
         return token
+
+    def revoke_by_user(self, db: Session, *, user_id: int) -> None:
+        """
+        Revoke all refresh tokens of the user that are not revoked yet; a revoked
+        token keeps its revocation time, so its grace period does not restart.
+
+        Args:
+            user_id: The user whose refresh tokens are revoked.
+        """
+        db.execute(
+            update(RefreshTokenORM)
+            .where(
+                RefreshTokenORM.user_id == user_id,
+                RefreshTokenORM.revoked_at.is_(None),
+            )
+            .values(revoked_at=datetime.now(UTC))
+        )
+        db.flush()
 
 
 crud_refresh_token = CRUDRefreshToken(RefreshTokenORM)

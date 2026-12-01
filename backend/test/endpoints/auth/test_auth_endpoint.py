@@ -1,14 +1,85 @@
+from datetime import datetime
+
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from config import conf
+from core.auth.refresh_token_orm import RefreshTokenORM
+from core.auth.security import decode_jwt
+from core.user.user_dto import UserAuthorizationHeaderData
 from core.user.user_orm import UserORM
 from virtual_user_test_utils import VirtualUserProject
 
+from .conftest import TEST_USER_PASSWORD, RefreshTokens
+
+
+def _revoked_at(db_session: Session, token: str) -> datetime | None:
+    """The revocation time of the refresh token as stored now."""
+    return db_session.execute(
+        select(RefreshTokenORM.revoked_at).where(RefreshTokenORM.token == token)
+    ).scalar_one()
+
+
+def _revoked_at_of_user(db_session: Session, user: UserORM) -> list[datetime | None]:
+    """The revocation times of all refresh tokens of the user as stored now."""
+    return list(
+        db_session.execute(
+            select(RefreshTokenORM.revoked_at).where(RefreshTokenORM.user_id == user.id)
+        ).scalars()
+    )
+
+
 # ===========================================================================
-# LOGIN (POST /authentication/login) TESTS: VIRTUAL USERS
+# LOGIN (POST /authentication/login) TESTS
 # ===========================================================================
+
+# --- A. human users ----------------------------------------------------------
+
+
+def test_login_with_the_right_password_returns_the_tokens(
+    client: TestClient, test_user: UserORM
+):
+    """The email and password of a user log in: the response carries an access
+    token of the user and a refresh token, and the access token is set as the
+    session cookie."""
+    response = client.post(
+        "/authentication/login",
+        data={"username": test_user.email, "password": TEST_USER_PASSWORD},
+    )
+
+    assert response.status_code == 200, response.text
+    tokens = UserAuthorizationHeaderData.model_validate(response.json())
+    assert tokens.token_type == "bearer"
+    assert tokens.refresh_token
+    assert decode_jwt(token=tokens.access_token)["sub"] == test_user.email
+    assert response.cookies.get("Authorization") == tokens.access_token
+
+
+@pytest.mark.parametrize(
+    "username,password",
+    [
+        # the password of another account or a typo
+        pytest.param("testuser@dats.org", "WrongPassword123", id="wrong-password"),
+        # no user has this email
+        pytest.param("nobody@dats.org", TEST_USER_PASSWORD, id="unknown-email"),
+    ],
+)
+def test_login_with_wrong_credentials_is_rejected(
+    client: TestClient, test_user: UserORM, username: str, password: str
+):
+    """A wrong password or an unknown email gives no tokens (403)."""
+    response = client.post(
+        "/authentication/login", data={"username": username, "password": password}
+    )
+
+    assert response.status_code == 403, response.text
+    assert "access_token" not in response.text
+
+
+# --- B. virtual users --------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -164,6 +235,130 @@ def test_content_auth_denies_request_without_original_uri(
     response = client.get("/authentication/check-content-access")
 
     assert response.status_code == 403, response.text
+
+
+# ===========================================================================
+# LOGOUT (POST /authentication/logout) TESTS
+# ===========================================================================
+
+
+def test_logout_revokes_the_refresh_token_and_deletes_the_cookie(
+    client: TestClient, db_session: Session, refresh_tokens: RefreshTokens
+):
+    """Logging out revokes the given refresh token, keeps the other tokens of the
+    user and deletes the session cookie (the test client keeps a secure cookie
+    over http, so the test reads the `Set-Cookie` header)."""
+    response = client.post(
+        "/authentication/logout", json={"refresh_token": refresh_tokens["active"]}
+    )
+
+    assert response.status_code == 200, response.text
+    assert _revoked_at(db_session, refresh_tokens["active"]) is not None
+    assert _revoked_at(db_session, refresh_tokens["second_active"]) is None
+    set_cookie = response.headers["set-cookie"]
+    assert set_cookie.startswith("Authorization=")
+    assert "Max-Age=0" in set_cookie
+
+
+@pytest.mark.parametrize(
+    "token_name",
+    [
+        # revoked after its grace period
+        pytest.param("revoked_long_ago", id="revoked"),
+        pytest.param("expired", id="expired"),
+    ],
+)
+def test_logout_with_an_unusable_token_is_rejected(
+    client: TestClient, refresh_tokens: RefreshTokens, token_name: str
+):
+    """A refresh token that is revoked or expired cannot log out (403)."""
+    response = client.post(
+        "/authentication/logout",
+        json={"refresh_token": refresh_tokens[token_name]},  # type: ignore[literal-required]
+    )
+
+    assert response.status_code == 403, response.text
+
+
+# ===========================================================================
+# REFRESH ACCESS (POST /authentication/refresh-access) TESTS
+# ===========================================================================
+
+
+@pytest.mark.parametrize(
+    "token_name",
+    [
+        # a token that was never revoked
+        pytest.param("active", id="active"),
+        # a token revoked within the last 10 seconds, e.g. by a parallel refresh
+        pytest.param("just_revoked", id="within-grace-period"),
+    ],
+)
+def test_refresh_access_returns_new_tokens_and_revokes_the_used_one(
+    client: TestClient,
+    db_session: Session,
+    test_user: UserORM,
+    refresh_tokens: RefreshTokens,
+    token_name: str,
+):
+    """A usable refresh token gives a new access token of its user and a new
+    refresh token, and the used token is revoked."""
+    used_token: str = refresh_tokens[token_name]  # type: ignore[literal-required]
+
+    response = client.post(
+        "/authentication/refresh-access", json={"refresh_token": used_token}
+    )
+
+    assert response.status_code == 200, response.text
+    tokens = UserAuthorizationHeaderData.model_validate(response.json())
+    assert decode_jwt(token=tokens.access_token)["sub"] == test_user.email
+    assert tokens.refresh_token not in refresh_tokens.values()
+    assert _revoked_at(db_session, tokens.refresh_token) is None
+    assert _revoked_at(db_session, used_token) is not None
+    assert response.cookies.get("Authorization") == tokens.access_token
+
+
+@pytest.mark.parametrize(
+    "token_name",
+    [
+        # revoked after its grace period: a token the client already replaced
+        pytest.param("revoked_long_ago", id="revoked"),
+        pytest.param("expired", id="expired"),
+    ],
+)
+def test_refresh_access_with_an_unusable_token_revokes_all_tokens_of_the_user(
+    client: TestClient,
+    db_session: Session,
+    test_user: UserORM,
+    refresh_tokens: RefreshTokens,
+    token_name: str,
+):
+    """A revoked or expired refresh token gives no tokens (403); a client never
+    uses one, so the attempt may come from a stolen token and revokes all refresh
+    tokens of the user. The revocation keeps the time of a revoked token, so a
+    second attempt right after is rejected too."""
+    token: str = refresh_tokens[token_name]  # type: ignore[literal-required]
+
+    response = client.post(
+        "/authentication/refresh-access", json={"refresh_token": token}
+    )
+
+    assert response.status_code == 403, response.text
+    assert None not in _revoked_at_of_user(db_session, test_user)
+    retry = client.post("/authentication/refresh-access", json={"refresh_token": token})
+    assert retry.status_code == 403, retry.text
+
+
+def test_refresh_access_with_an_unknown_token_is_rejected(
+    client: TestClient, db_session: Session, refresh_tokens: RefreshTokens
+):
+    """A token that was never issued gives no tokens (403) and revokes nothing."""
+    response = client.post(
+        "/authentication/refresh-access", json={"refresh_token": "never-issued"}
+    )
+
+    assert response.status_code == 403, response.text
+    assert _revoked_at(db_session, refresh_tokens["active"]) is None
 
 
 # ===========================================================================
