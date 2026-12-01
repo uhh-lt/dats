@@ -94,15 +94,18 @@ class CRUDSentenceEmbedding(
             vector: The vector to search for
             k: The number of nearest neighbors to return
             threshold: The minimum similarity for a match
-            sdoc_ids: List of SourceDocument IDs to search in if provided
+            sdoc_ids: The SourceDocument IDs to search in; None searches all,
+                an empty list finds nothing
         Returns:
             List of SimSearchResult[SentenceObjectIdentifier]
         """
+        if sdoc_ids is not None and len(sdoc_ids) == 0:
+            return []
         filters = (
             Filter.by_property(
                 self.collection_class.properties["sdoc_id"].name
             ).contains_any(sdoc_ids)
-            if sdoc_ids
+            if sdoc_ids is not None
             else None
         )
         return self.search_near_vector(

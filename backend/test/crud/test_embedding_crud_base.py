@@ -1,6 +1,7 @@
 """Contract of EmbeddingCRUDBase: stored Weaviate properties and object UUIDs."""
 
 import uuid
+from collections.abc import Callable
 
 import pytest
 
@@ -21,8 +22,10 @@ from modules.simsearch.image_embedding_dto import ImageObjectIdentifier
 from modules.tag_recommendation.document_embedding_crud import crud_document_embedding
 from modules.tag_recommendation.document_embedding_dto import DocumentObjectIdentifier
 from repos.vector.embedding_crud_base import EmbeddingCRUDBase
-from repos.vector.weaviate_models import ObjectIdentifier
+from repos.vector.weaviate_models import ObjectIdentifier, SimSearchResult
 from repos.vector.weaviate_repo import WeaviateRepo
+
+from .conftest import SdocFilteredEmbeddings
 
 EMBEDDING_DIM = 4
 
@@ -158,3 +161,50 @@ def test_create_multi_stores_exactly_the_identifier_properties(
 
     assert [str(u) for u in uuids] == [id.uuidv5()]
     assert _stored_properties(crud, test_project.id, id) == properties
+
+
+# ===========================================================================
+# SEARCH IN SOURCE DOCUMENTS (search_near_vector_in_sdoc_ids)
+# ===========================================================================
+
+
+@pytest.mark.parametrize(
+    "search",
+    [
+        # sentences of the source documents
+        pytest.param(
+            crud_sentence_embedding.search_near_vector_in_sdoc_ids, id="sentence"
+        ),
+        # images of the source documents
+        pytest.param(crud_image_embedding.search_near_vector_in_sdoc_ids, id="image"),
+    ],
+)
+@pytest.mark.parametrize(
+    "sdoc_ids,expected_sdoc_ids",
+    [
+        # None is no restriction: both documents of the project
+        pytest.param(None, {1, 2}, id="none-is-all-documents"),
+        # a list restricts the search to exactly those documents
+        pytest.param([1], {1}, id="list-is-those-documents"),
+        # an empty list is no document, never all of them
+        pytest.param([], set(), id="empty-list-is-no-document"),
+    ],
+)
+def test_search_near_vector_in_sdoc_ids_searches_the_listed_documents(
+    sdoc_filtered_embeddings: SdocFilteredEmbeddings,
+    search: Callable[..., list[SimSearchResult]],
+    sdoc_ids: list[int] | None,
+    expected_sdoc_ids: set[int],
+) -> None:
+    """`sdoc_ids=None` searches all documents of the project, a list only those
+    documents, and an empty list none."""
+    results = search(
+        client=WeaviateRepo().get_client(),
+        project_id=sdoc_filtered_embeddings["project_id"],
+        vector=[1.0, 0.0, 0.0, 0.0],
+        k=10,
+        threshold=0.5,
+        sdoc_ids=sdoc_ids,
+    )
+
+    assert {result.id.sdoc_id for result in results} == expected_sdoc_ids
