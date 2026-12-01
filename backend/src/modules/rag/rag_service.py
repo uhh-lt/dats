@@ -39,13 +39,19 @@ class RAGService(metaclass=SingletonMeta):
         query_emb = self.ray.clip_text_embedding(
             ClipTextEmbeddingInput(text=[query])
         ).numpy()[0]
-        similar_sentences = crud_sentence_embedding.search_near_vector_in_sdoc_ids(
-            client=self.weaviate.get_client(),
-            vector=query_emb.tolist(),
-            project_id=project_id,
-            k=top_k,
-            threshold=threshold,
-            sdoc_ids=sdoc_ids,
+        # all documents if sdoc_ids is None, none if it is empty (the CRUD
+        # searches all documents for both)
+        similar_sentences = (
+            crud_sentence_embedding.search_near_vector_in_sdoc_ids(
+                client=self.weaviate.get_client(),
+                vector=query_emb.tolist(),
+                project_id=project_id,
+                k=top_k,
+                threshold=threshold,
+                sdoc_ids=sdoc_ids,
+            )
+            if sdoc_ids != []
+            else []
         )
 
         # Group hits by source document ID

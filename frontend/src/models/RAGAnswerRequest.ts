@@ -8,9 +8,9 @@ export type RAGAnswerRequest = {
    */
   query: string;
   /**
-   * The SourceDocuments to answer from; all if null
+   * The SourceDocuments to answer from; all if null, none if empty
    */
-  sdoc_ids: Array<number> | null;
+  sdoc_ids?: Array<number> | null;
   /**
    * Number of retrieved sentences
    */

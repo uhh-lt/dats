@@ -9,7 +9,8 @@ class ChatSessionResponse(BaseModel):
 class RAGAnswerRequest(BaseModel):
     query: str = Field(description="The question to answer")
     sdoc_ids: list[int] | None = Field(
-        description="The SourceDocuments to answer from; all if null"
+        description="The SourceDocuments to answer from; all if null, none if empty",
+        default=None,
     )
     top_k: int = Field(description="Number of retrieved sentences")
     threshold: float = Field(description="Minimum similarity of a retrieved sentence")

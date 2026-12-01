@@ -110,8 +110,14 @@ def stubbed_models(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[str]]:
 @pytest.mark.parametrize(
     "sdoc_ids,expected_context",
     [
-        # every document: sentence 0 is above the threshold, sentence 1 below
-        pytest.param("all", ["Hello world."], id="all-documents"),
+        # null is all documents: sentence 0 is above the threshold, sentence 1 below
+        pytest.param(None, ["Hello world."], id="null-is-all-documents"),
+        # an omitted field is null: all documents
+        pytest.param("omitted", ["Hello world."], id="omitted-is-all-documents"),
+        # an empty list is no document: nothing is retrieved
+        pytest.param([], [], id="empty-list-is-no-document"),
+        # text.txt listed: its sentence above the threshold is retrieved
+        pytest.param("text", ["Hello world."], id="listed-document"),
         # another document only: nothing of text.txt is retrieved
         pytest.param("other", [], id="other-document"),
     ],
@@ -120,25 +126,28 @@ def test_rag_session_answers_from_the_nearest_sentences_without_semantic_search(
     client: TestClient,
     sentence_embedding_project: SentenceEmbeddingProject,
     stubbed_models: dict[str, list[str]],
-    sdoc_ids: str,
+    sdoc_ids: str | list[int] | None,
     expected_context: list[str],
 ):
     """A project with RAG chat but without semantic search: the query is
-    embedded by CLIP, the sentences of the selected documents above the
-    threshold become the context of the prompt, and the answer is returned."""
+    embedded by CLIP, the sentences of the selected documents (all documents
+    if `sdoc_ids` is null or omitted) above the threshold become the context
+    of the prompt, and the answer is returned."""
     p = sentence_embedding_project
-    ids = [] if sdoc_ids == "all" else [p["text"].id + 1000]
+    body: dict[str, object] = {
+        "top_k": 10,
+        "threshold": 0.75,
+        "model": "default",
+        "query": "a greeting",
+    }
+    if sdoc_ids == "text":
+        body["sdoc_ids"] = [p["text"].id]
+    elif sdoc_ids == "other":
+        body["sdoc_ids"] = [p["text"].id + 1000]
+    elif sdoc_ids != "omitted":
+        body["sdoc_ids"] = sdoc_ids
 
-    response = client.post(
-        f"/projects/{p['project'].id}/rag/answer",
-        json={
-            "top_k": 10,
-            "threshold": 0.75,
-            "model": "default",
-            "query": "a greeting",
-            "sdoc_ids": ids,
-        },
-    )
+    response = client.post(f"/projects/{p['project'].id}/rag/answer", json=body)
 
     assert response.status_code == 200, response.text
     assert ChatSessionResponse.model_validate(response.json()).response == "answer"
