@@ -1,9 +1,13 @@
+import ipaddress
 import os
+import socket
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from loguru import logger
 from pydantic import Field
+from sqlalchemy.orm import Session
 
 from core.doc_processing.entrypoints.archive_extraction_job import (
     ArchiveExtractionJobInput,
@@ -11,6 +15,7 @@ from core.doc_processing.entrypoints.archive_extraction_job import (
 from core.project.project_crud import crud_project
 from modules.crawler.crawler_exceptions import (
     CrawlerScriptFailedError,
+    CrawlerURLNotAllowedError,
     NoDataToCrawlError,
 )
 from repos.db.sql_repo import SQLRepo
@@ -39,10 +44,41 @@ class CrawlerJobOutput(JobOutputBase):
     crawled_data_zip: Path
 
 
+def _check_url(url: str) -> None:
+    """Raises unless the crawler may fetch the URL: http(s), and its host is
+    resolved now to public addresses only. A name that resolves differently
+    when the crawler fetches it is not covered."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        raise CrawlerURLNotAllowedError(url, "it is no valid URL")
+    if parts.scheme not in ("http", "https"):
+        raise CrawlerURLNotAllowedError(url, "its scheme is not http or https")
+    if not host:
+        raise CrawlerURLNotAllowedError(url, "it has no host")
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(host, None)}
+    except (socket.gaierror, UnicodeError):
+        raise CrawlerURLNotAllowedError(url, "its host cannot be resolved")
+    for address in addresses:
+        ip = ipaddress.ip_address(address)
+        if not ip.is_global or ip.is_multicast:
+            raise CrawlerURLNotAllowedError(
+                url, "its host is or resolves to a non-public address"
+            )
+
+
+def validate_crawler_input(db: Session, payload: CrawlerJobInput) -> None:
+    for url in payload.urls:
+        _check_url(url)
+
+
 @register_job(
     job_type="crawler",
     input_type=CrawlerJobInput,
     output_type=CrawlerJobOutput,
+    validate_input=validate_crawler_input,
     generate_endpoints=EndpointGeneration.ALL,
     publish_updates=True,
     result_ttl=JobTiming.NINETY_DAYS,
