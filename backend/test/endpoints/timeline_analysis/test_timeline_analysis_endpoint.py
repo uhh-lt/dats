@@ -129,6 +129,26 @@ def test_span_annotation_unit_count_is_the_number_of_annotated_words(
     assert [(result.date, result.count) for result in concept.results] == [("2020", 4)]
 
 
+def test_filter_hash_is_the_same_in_every_process(
+    client: TestClient, timeline_project: TimelineProject
+) -> None:
+    """The filter hash of a concept is stored to tell later updates whether the
+    filter changed, so it must not depend on the process (as Python's hash() of a
+    string does): the filter and settings of `_all_spans_update` always give the
+    same value."""
+    project = timeline_project["project"]
+    timeline_analysis = _create(client, project.id, "Words")
+
+    response = client.patch(
+        _url(project.id, f"/{timeline_analysis.id}"),
+        json=_all_spans_update(timeline_project["published_field"].id),
+    )
+
+    assert response.status_code == 200, response.text
+    [concept] = TimelineAnalysisRead.model_validate(response.json()).concepts
+    assert concept.filter_hash == 2433151546075908696
+
+
 def test_date_metadata_of_another_project_is_not_found(
     client: TestClient, timeline_project: TimelineProject, other_project: ProjectORM
 ) -> None:
