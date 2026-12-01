@@ -10,7 +10,7 @@ on:
       - "backend/**"
       - ".github/workflows/backend_checks.yml"
       - "docker/**"
-      - "tools/**"
+      - "tools/importer/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
