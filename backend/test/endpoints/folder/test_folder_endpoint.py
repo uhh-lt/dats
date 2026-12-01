@@ -56,6 +56,26 @@ def test_create_folder_below_a_folder_of_another_project_is_a_conflict(
     assert response.status_code == 409, response.text
 
 
+def test_create_folder_below_a_document_folder_is_rejected(
+    client: TestClient, project_with_sdoc
+):
+    """A new folder's parent must be a NORMAL folder, as for a move: the
+    SDOC_FOLDER of the document answers 400 and no folder is created."""
+    project = project_with_sdoc["project"]
+    sdoc_folder_id = project_with_sdoc["source_document"].folder_id
+    payload = FolderCreate(
+        name="My Folder", folder_type=FolderType.NORMAL, parent_id=sdoc_folder_id
+    )
+
+    response = client.put(_url(project.id), json=payload.model_dump())
+
+    assert response.status_code == 400, response.text
+    assert "must be of type NORMAL" in response.text
+    response = client.get(_url(project.id))
+    folders = [FolderRead.model_validate(f) for f in response.json()]
+    assert "My Folder" not in [folder.name for folder in folders]
+
+
 def test_get_folder_by_id(client: TestClient, project_with_folder):
     folder = project_with_folder["folder"]
 
