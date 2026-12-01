@@ -32,6 +32,7 @@ Use this side for files you already have saved locally.
 DATS features an integrated web crawler. If you want to analyze online news articles, blogs, or other web pages, you don't need to save them as PDFs first.
 
 - **How to use:** Paste the URLs of the websites you want to upload into the text box (one URL per line).
+- **URL requirements:** Each URL must use HTTP or HTTPS, and its host must resolve only to public IP addresses. DATS rejects malformed URLs, unresolvable hosts, and local or private network addresses before a crawler job starts or is retried.
 - Click **Upload URLs** (or **Start Crawler Job!**). DATS will visit the websites, scrape the main text content (ignoring navigation menus and ads), download embedded media, and upload them as clean documents.
 
 ## 3\. Preprocessing Settings (The Cog Icon)
