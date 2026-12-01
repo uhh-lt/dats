@@ -6,6 +6,8 @@ intent: Keep user, developer, and administrator documentation accurate and make 
 on:
   pull_request:
     types: [opened, synchronize]
+    paths-ignore:
+      - "tools/**"
   workflow_dispatch:
     inputs:
       pr_number:
@@ -107,6 +109,7 @@ Keep the documentation of pull request `${{ github.event.pull_request.number || 
 - Process only this pull request. The checkout starts on its head.
 - Change only `docs/**` and `mkdocs.yml`, and write to GitHub only through the safe outputs.
 - Never merge, close, approve, review, or label a pull request, and never rebase.
+- Never document anything under `tools/`: each tool is explained in its own `README.md`, never in `docs/`.
 - Document only real, evidence-backed gaps. Refactors, internal cleanups, test-only changes, and changes without observable behavior need no documentation.
 - Call `add-comment` at most once. When a situation below asks for no comment, call `noop` with a short reason instead.
 - If the pull request cannot be identified or the assessment cannot be completed safely, call `noop` and stop.
