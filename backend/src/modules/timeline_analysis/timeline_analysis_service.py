@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime
 from typing import Type, TypedDict
 
@@ -31,6 +32,7 @@ from modules.timeline_analysis.timeline_analysis_dto import (
     TimelineAnalysisConcept,
     TimelineAnalysisRead,
     TimelineAnalysisResult,
+    TimelineAnalysisSettings,
     TimelineAnalysisUpdate,
     TimelineAnalysisUpdateIntern,
 )
@@ -131,15 +133,8 @@ class TimelineAnalysisService(metaclass=SingletonMeta):
                 visible=concept.visible,
                 ta_specific_filter=concept.ta_specific_filter,
                 color=concept.color,
-                filter_hash=hash(
-                    srsly.json_dumps(
-                        jsonable_encoder(
-                            {
-                                "filter": concept.ta_specific_filter.filter,
-                                "settings": ta.settings,
-                            }
-                        )
-                    )
+                filter_hash=self._filter_hash(
+                    filter=concept.ta_specific_filter.filter, settings=ta.settings
                 ),
                 results=[],
             )
@@ -208,6 +203,17 @@ class TimelineAnalysisService(metaclass=SingletonMeta):
             ),
         )
         return TimelineAnalysisRead.model_validate(db_obj)
+
+    def _filter_hash(
+        self, *, filter: Filter, settings: TimelineAnalysisSettings
+    ) -> int:
+        """A hash of the filter and settings that is the same in every process (as
+        a signed 64-bit int), so a stored hash tells whether the filter changed."""
+        serialized = srsly.json_dumps(
+            jsonable_encoder({"filter": filter, "settings": settings})
+        )
+        digest = hashlib.sha256(serialized.encode("utf-8")).digest()
+        return int.from_bytes(digest[:8], "big", signed=True)
 
     def _compute_timeline_analysis(
         self,
