@@ -2,6 +2,7 @@ from fastapi import Depends
 
 from common.dats_event import DATSEvent
 from common.dependencies import DBSession
+from common.doc_type_enum import DocType
 from common.project_router import project_router
 from common.sdoc_status_enum import SDocStatus
 from core.doc.source_document_crud import crud_sdoc
@@ -120,7 +121,12 @@ def get_siblings(
 ) -> list[int]:
     sdoc = crud_sdoc.read(db=db, project_id=project_id, id=sdoc_id)
     same_folder_sdocs = sdoc.folder.source_documents
-    doctype_order = {"text": 0, "img": 1, "audio": 2, "video": 3}
+    doctype_order: dict[str, int] = {
+        DocType.text: 0,
+        DocType.image: 1,
+        DocType.audio: 2,
+        DocType.video: 3,
+    }
     same_folder_sdocs.sort(key=lambda s: (doctype_order.get(s.doctype, 99), s.filename))
     return [s.id for s in same_folder_sdocs]
 
