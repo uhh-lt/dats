@@ -136,6 +136,7 @@ The guard tests, which check a rule over all routes, CRUD reads or tables, live 
 
 - `another project` / `foreign` name the second project of a two-project fixture, whose rows the user can also reach (the user is a member of both), `outsider` names a user who is no member of the project, and the two-project fixture is called `tenants` (built with `composite_keys_test_utils.create_two_tenants`).
 - A new path parameter goes into `PATH_IDS` of [test_project_isolation_of_routes.py](backend/test/guards/test_project_isolation_of_routes.py), a route with a path id and a body into `BODIES`, a route with a path id and a required query parameter into `QUERIES`, and a route outside `/projects/{project_id}` into `ROUTES_OUTSIDE_PROJECTS`.
+- A route that needs no logged-in user goes into `PUBLIC_ROUTES` of [test_authentication_of_routes.py](backend/test/guards/test_authentication_of_routes.py).
 - A route that cannot answer 2xx with own ids goes into `OWN_ID_EXCEPTIONS` with its status and the reason.
 - Every POST read and every GET with a required query parameter goes into `ARGUMENTS` of [test_same_ids_in_two_projects_routes.py](backend/test/guards/test_same_ids_in_two_projects_routes.py).
 - A new job type with generated endpoints gets a valid input in `JOB_INPUTS` of [guards/conftest.py](backend/test/guards/conftest.py).
