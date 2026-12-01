@@ -111,6 +111,7 @@ class CRUDCode(ProjectCRUDBase[CodeORM, CodeCreate, CodeUpdate]):
                     self.model.project_id == project_id,
                     self.model.name.in_(batch_names),
                 )
+                .order_by(self.model.id)
                 .all()
             )
         return db_objs
