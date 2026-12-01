@@ -112,7 +112,7 @@ class CRUDFolder(ProjectCRUDBase[FolderORM, FolderCreate, FolderUpdate]):
             )
             if folder_type is not None:
                 query = query.filter(self.model.folder_type == folder_type)
-            db_objs.extend(query.all())
+            db_objs.extend(query.order_by(self.model.id).all())
         return db_objs
 
     def read_empty_sdoc_folders(
