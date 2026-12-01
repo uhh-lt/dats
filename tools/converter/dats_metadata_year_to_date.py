@@ -151,7 +151,9 @@ for i, sdoc_id in enumerate(tqdm(sdoc_ids, desc="Reading metadata")):
     if i > 0 and i % 1000 == 0:
         api.refresh_login()
 
-    sdoc_metadata = api.read_all_sdoc_metadata(sdoc_id=sdoc_id)
+    sdoc_metadata = api.read_all_sdoc_metadata(
+        project_id=args.project_id, sdoc_id=sdoc_id
+    )
     old_value = next(
         (m for m in sdoc_metadata if m["project_metadata_id"] in new_meta_id_by_old),
         None,
@@ -194,7 +196,10 @@ if args.dry_run:
 else:
     api.refresh_login()
     for start in tqdm(range(0, len(updates), args.batch_size), desc="Writing metadata"):
-        api.bulk_update_sdoc_metadata(updates[start : start + args.batch_size])
+        api.bulk_update_sdoc_metadata(
+            project_id=args.project_id,
+            updates=updates[start : start + args.batch_size],
+        )
     print(f"Set '{new_key}' of {len(updates)} documents.")
 
 if len(invalid) > 0:
