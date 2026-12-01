@@ -17,7 +17,7 @@ permissions:
   pull-requests: read
 max-turns: 1000
 max-turn-cache-misses: 1000
-timeout-minutes: 90
+timeout-minutes: 60
 engine:
   id: copilot
   env:
@@ -68,6 +68,9 @@ network:
     - defaults
     - github
     - "*.uni-hamburg.de"
+jobs:
+  agent:
+    timeout-minutes: 80
 ---
 
 # Pull Request Review
