@@ -406,6 +406,23 @@ def test_get_siblings(client: TestClient, project_with_sdocs_in_same_folder):
     assert ids == [sdoc.id, sdoc_2.id]
 
 
+def test_get_siblings_orders_text_image_audio_video(
+    client: TestClient, project_with_mixed_doctypes_in_same_folder
+):
+    """The siblings are sorted by document type (text, image, audio, video) before
+    their filename, which sorts the other way round in the fixture."""
+    by_doctype = project_with_mixed_doctypes_in_same_folder["by_doctype"]
+    project = project_with_mixed_doctypes_in_same_folder["project"]
+
+    resp = client.get(_url(project.id, f"/{by_doctype[DocType.video].id}/siblings"))
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == [
+        by_doctype[doctype].id
+        for doctype in [DocType.text, DocType.image, DocType.audio, DocType.video]
+    ]
+
+
 def test_get_siblings_of_another_project_is_not_found(
     client: TestClient, project_with_sdoc, foreign_project_with_sdoc
 ):

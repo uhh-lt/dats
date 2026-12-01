@@ -143,6 +143,56 @@ def project_with_sdocs_in_same_folder(
     }
 
 
+class ProjectWithMixedDoctypesInSameFolder(TypedDict):
+    """This fixture sets up the following project (the test project):
+
+    - Folder "Mixed Folder" (SDOC_FOLDER, no parent) with four documents, one per
+      document type, whose filenames sort against the document type order:
+      - "a_video.mp4" (video)
+      - "b_audio.mp3" (audio)
+      - "c_image.png" (image)
+      - "d_text.txt" (text)
+
+    The documents have no data or files. `by_doctype` maps each document type to
+    its document.
+    """
+
+    project: ProjectORM
+    folder: FolderORM
+    by_doctype: dict[DocType, SourceDocumentORM]
+
+
+@pytest.fixture(scope="function")
+def project_with_mixed_doctypes_in_same_folder(
+    db_session, test_project
+) -> ProjectWithMixedDoctypesInSameFolder:
+    folder = crud_folder.create(
+        db=db_session,
+        project_id=test_project.id,
+        create_dto=FolderCreate(
+            name="Mixed Folder", parent_id=None, folder_type=FolderType.SDOC_FOLDER
+        ),
+    )
+    filenames = {
+        DocType.video: "a_video.mp4",
+        DocType.audio: "b_audio.mp3",
+        DocType.image: "c_image.png",
+        DocType.text: "d_text.txt",
+    }
+    by_doctype = {
+        doctype: crud_sdoc.create(
+            db=db_session,
+            project_id=test_project.id,
+            create_dto=SourceDocumentCreate(
+                filename=filename, name=filename, doctype=doctype, folder_id=folder.id
+            ),
+        )
+        for doctype, filename in filenames.items()
+    }
+    db_session.commit()
+    return {"project": test_project, "folder": folder, "by_doctype": by_doctype}
+
+
 class ProjectWithSentenceAnnotation(TypedDict):
     project: ProjectORM
     source_document: SourceDocumentORM
