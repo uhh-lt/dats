@@ -38,8 +38,8 @@ class DATSAPI:
 
     def refresh_login(self) -> None:
         r = requests.post(
-            self.BASE_PATH
-            + f"authentication/refresh_access?refresh_token={self.refresh_token}",
+            self.BASE_PATH + "authentication/refresh-access",
+            json={"refresh_token": self.refresh_token},
             headers={"accept": "application/json"},
         )
         r.raise_for_status()
@@ -50,7 +50,9 @@ class DATSAPI:
     # PROJECTS
 
     def get_project_by_id(self, project_id: int) -> dict[str, Any]:
-        r = requests.get(self.BASE_PATH + f"project/{project_id}", headers=self._auth())
+        r = requests.get(
+            self.BASE_PATH + f"projects/{project_id}", headers=self._auth()
+        )
         r.raise_for_status()
         return r.json()
 
@@ -58,11 +60,12 @@ class DATSAPI:
 
     def read_all_sdoc_ids(self, project_id: int) -> list[int]:
         r = requests.post(
-            self.BASE_PATH
-            + f"search/sdoc?search_query=%20&project_id={project_id}"
-            + "&expert_mode=false&highlight=false",
+            self.BASE_PATH + f"projects/{project_id}/search/source-documents",
             data=json.dumps(
                 {
+                    "search_query": " ",
+                    "expert_mode": False,
+                    "highlight": False,
                     "filter": {"id": "all", "items": [], "logic_operator": "or"},
                     "sorts": [],
                 }
@@ -77,7 +80,8 @@ class DATSAPI:
 
     def read_all_project_metadata(self, project_id: int) -> list[dict[str, Any]]:
         r = requests.get(
-            self.BASE_PATH + f"projmeta/project/{project_id}", headers=self._auth()
+            self.BASE_PATH + f"projects/{project_id}/project-metadata",
+            headers=self._auth(),
         )
         r.raise_for_status()
         return r.json()
@@ -87,7 +91,7 @@ class DATSAPI:
     ) -> dict[str, Any]:
         # creating it gives every document of the doctype a default value
         r = requests.put(
-            self.BASE_PATH + "projmeta",
+            self.BASE_PATH + f"projects/{project_id}/project-metadata",
             data=json.dumps(
                 {
                     "key": key,
@@ -95,7 +99,6 @@ class DATSAPI:
                     "read_only": False,
                     "doctype": doctype,
                     "description": description,
-                    "project_id": project_id,
                 }
             ),
             headers=self._auth_json(),
@@ -103,20 +106,24 @@ class DATSAPI:
         r.raise_for_status()
         return r.json()
 
-    def read_all_sdoc_metadata(self, sdoc_id: int) -> list[dict[str, Any]]:
+    def read_all_sdoc_metadata(
+        self, project_id: int, sdoc_id: int
+    ) -> list[dict[str, Any]]:
         r = requests.get(
-            self.BASE_PATH + f"sdocmeta/sdoc/{sdoc_id}", headers=self._auth()
+            self.BASE_PATH + f"projects/{project_id}/source-document-metadata",
+            params={"sdoc_id": sdoc_id},
+            headers=self._auth(),
         )
         r.raise_for_status()
         return r.json()
 
     def bulk_update_sdoc_metadata(
-        self, updates: list[dict[str, Any]]
+        self, project_id: int, updates: list[dict[str, Any]]
     ) -> list[dict[str, Any]]:
         # each update: sdoc_metadata_id and all five value fields
         # (str/int/date/boolean/list_value), exactly one of them not None
         r = requests.patch(
-            self.BASE_PATH + "sdocmeta/bulk/update",
+            self.BASE_PATH + f"projects/{project_id}/source-document-metadata/bulk",
             data=json.dumps(updates),
             headers=self._auth_json(),
         )
