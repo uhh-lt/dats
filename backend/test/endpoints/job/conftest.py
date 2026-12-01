@@ -1,4 +1,3 @@
-import socket
 import time
 from collections.abc import Generator
 from typing import Any, TypedDict
@@ -11,6 +10,7 @@ from core.project.project_orm import ProjectORM
 from core.user.user_crud import crud_user
 from core.user.user_dto import UserCreate
 from core.user.user_orm import UserORM
+from crawler_test_utils import resolve_crawler_hosts
 from dats_test_utils import create_user_client
 from feature_test_utils import (
     FeaturelessProject,
@@ -201,23 +201,7 @@ def heartbeat_job_type() -> Generator[str, None, None]:
     JobService().job_registry.pop(job_type)
 
 
-# the addresses the names of the crawler tests resolve to
-CRAWLER_HOSTS = {
-    "news.example": "93.184.215.14",
-    "intranet.example": "10.0.0.5",
-    "localhost": "127.0.0.1",
-}
-
-
 @pytest.fixture(scope="function")
 def crawler_hosts(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Name resolution without DNS: the names of `CRAWLER_HOSTS` resolve to
-    their address, an IP address resolves to itself (in any form the C library
-    reads, e.g. "2130706433" is 127.0.0.1), and every other name cannot be
-    resolved."""
-    resolve = socket.getaddrinfo
-
-    def fake_getaddrinfo(host: str, port: Any, *args: Any, **kwargs: Any) -> Any:
-        return resolve(CRAWLER_HOSTS.get(host, host), port, flags=socket.AI_NUMERICHOST)
-
-    monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
+    """Name resolution without DNS, see `resolve_crawler_hosts`."""
+    resolve_crawler_hosts(monkeypatch)

@@ -4,6 +4,7 @@ from collections.abc import Generator
 
 import pytest
 
+from crawler_test_utils import resolve_crawler_hosts
 from feature_test_utils import off_by_default_feature
 from systems.feature_system.feature_registry import Feature
 
@@ -28,3 +29,9 @@ def off_by_default() -> Generator[Feature, None, None]:
     """The test feature of `off_by_default_feature`, registered for the test."""
     with off_by_default_feature() as feature:
         yield feature
+
+
+@pytest.fixture(scope="function")
+def crawler_hosts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Name resolution without DNS, see `resolve_crawler_hosts`."""
+    resolve_crawler_hosts(monkeypatch)

@@ -16,6 +16,10 @@ __settings = {
     "CONCURRENT_REQUESTS": 16,
     "DOWNLOAD_DELAY": 0.25,
     "COOKIES_ENABLED": False,
+    # before all built-in middlewares, so no request reaches the network unchecked
+    "DOWNLOADER_MIDDLEWARES": {
+        "modules.crawler.public_hosts_middleware.PublicHostsMiddleware": 1,
+    },
     "ITEM_PIPELINES": {
         "modules.crawler.pipelines.clean_html_pipeline.CleanHtmlPipeline": 1,
         "modules.crawler.pipelines.resolve_relative_urls.ResolveRelativeURLsPipeline": 2,
