@@ -270,17 +270,30 @@ def test_update_tag_with_a_parent_of_another_project_is_a_conflict(
     assert TagRead.model_validate(resp.json()).parent_id == own["tag"].id
 
 
-def test_update_tag_as_its_own_parent_is_rejected(
-    client: TestClient, tenants: TwoTenants
+@pytest.mark.parametrize(
+    "new_parent",
+    [
+        # the tag as its own parent
+        pytest.param("tag", id="itself"),
+        # its child as parent: a cycle over two tags
+        pytest.param("child_tag", id="descendant"),
+    ],
+)
+def test_update_tag_rejects_a_parent_below_the_tag(
+    client: TestClient, tenants: TwoTenants, new_parent: str
 ):
-    """A tag cannot become its own parent (400, a rule of the domain)."""
+    """A tag cannot become its own ancestor: a parent that is the tag or one of its
+    descendants is a broken rule of the domain (400), and the tag keeps its
+    parent."""
     own = tenants["own"]
     url = f"{_tags_url(own['project'].id)}/{own['tag'].id}"
 
-    resp = client.patch(url, json={"parent_id": own["tag"].id})
+    resp = client.patch(url, json={"parent_id": own[new_parent].id})
 
     assert resp.status_code == 400, resp.text
-    assert "its own parent" in resp.text
+    assert "cannot be below itself" in resp.text
+    resp = client.get(url)
+    assert TagRead.model_validate(resp.json()).parent_id is None
 
 
 # ===========================================================================
@@ -334,6 +347,31 @@ def test_update_tags_bulk_rejects_a_taken_name_without_changes(
     response = client.get(f"{_tags_url(project.id)}/{tag2.id}")
     assert response.status_code == 200, response.text
     assert TagRead.model_validate(response.json()).description is None
+
+
+def test_update_tags_bulk_rejects_a_parent_below_the_tag(
+    client: TestClient, tenants: TwoTenants
+):
+    """A bulk update that moves a tag below its own child answers 400 and changes
+    nothing of the bulk."""
+    own = tenants["own"]
+    project_id = own["project"].id
+    tag, child_tag = own["tag"], own["child_tag"]
+    request = [
+        TagUpdateBulk(tag_id=child_tag.id, name="Renamed Child"),
+        TagUpdateBulk(tag_id=tag.id, parent_id=child_tag.id),
+    ]
+
+    response = client.patch(
+        f"{_tags_url(project_id)}/bulk",
+        json=[update.model_dump(exclude_unset=True) for update in request],
+    )
+
+    assert response.status_code == 400, response.text
+    response = client.get(f"{_tags_url(project_id)}/{child_tag.id}")
+    assert TagRead.model_validate(response.json()).name == child_tag.name
+    response = client.get(f"{_tags_url(project_id)}/{tag.id}")
+    assert TagRead.model_validate(response.json()).parent_id is None
 
 
 def test_update_tags_bulk_rejects_tags_of_another_project(

@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from core.tag.tag_dto import TagCreate, TagUpdate
-from core.tag.tag_exceptions import TagOwnParentError
+from core.tag.tag_exceptions import TagParentCycleError
 from core.tag.tag_orm import SourceDocumentTagLinkTable, TagORM
 from repos.db.crud_base import BATCH_SIZE
 from repos.db.project_crud_base import ProjectCRUDBase
@@ -116,14 +116,26 @@ class CRUDTag(ProjectCRUDBase[TagORM, TagCreate, TagUpdate]):
         ids: list[int],
         update_dtos: list[TagUpdate],
     ) -> list[TagORM]:
-        # check that no parent tag is being set to the tag itself
-        for id, update_dto in zip(ids, update_dtos):
-            if update_dto.parent_id == id:
-                raise TagOwnParentError(tag_id=id)
-
-        return super().update_multi(
+        tags = super().update_multi(
             db=db, project_id=project_id, ids=ids, update_dtos=update_dtos
         )
+
+        # a new parent must not be the tag itself or one of its descendants; the
+        # check runs on the updated parents, so two tags of one bulk update cannot
+        # form a cycle either (the exception rolls the update back)
+        cycle_id = self._read_own_ancestor(
+            db=db,
+            project_id=project_id,
+            ids=[
+                tag.id
+                for tag, dto in zip(tags, update_dtos)
+                if dto.parent_id is not None
+            ],
+            parent_column=self.model.parent_id,
+        )
+        if cycle_id is not None:
+            raise TagParentCycleError(tag_id=cycle_id)
+        return tags
 
     ### OTHER OPERATIONS ###
 
