@@ -56,8 +56,9 @@ There are two levels of conftest:
 - Points the app at test databases (env vars for Postgres, Weaviate, ES, Redis, filesystem) and aborts the run unless they are isolated from the developer setup (`dats_test_utils.assert_isolated_from`).
 - Boots DATS with the same functions as production ([bootstrap.py](backend/src/bootstrap.py)), never with its own setup code. The fixtures only declare the scopes; their bodies are one function each in [dats_test_utils.py](backend/test/dats_test_utils.py) (`start_dats`, `clean_data_stores`, `create_test_app`), so suites that override a fixture's scope (e.g. `endpoints/search`) reuse the same code.
 - Starts a background worker (session scope).
-- Drops the Postgres database and recreates it with the migrations (session scope).
-- Truncates all data stores and seeds them again (system users, Weaviate collections) **on function scope** — every test gets a clean database.
+- Drops the Postgres database and the Weaviate collections and recreates the database with the migrations (session scope).
+- Truncates all data stores, removes the tenants of the Weaviate collections and seeds them again (system users, Weaviate collections) **on function scope** — every test gets a clean database.
+- Hashes each password once per session (`_hash_each_password_once`), so the same password always gets the same hash in the tests.
 - Builds the real app (`bootstrap.create_app`) and runs its lifespan once per session (`app_client`).
 - Provides `db_session`, `app`, `client`, `test_user`, `test_project`, `project_with_sdoc`.
 - Provides `held_jobs` ([job_test_utils.py](backend/test/job_test_utils.py)): the jobs a test starts are held on queues of the test Redis that no background worker listens to, and `held_jobs.run(...)` runs them in-process through the real job handler; never patch `JobService.start_job`, and register the handlers and enrichers of jobs declared in a test as module-level functions (RQ pickles them by reference).

@@ -7,6 +7,7 @@ the isolation guard, the authenticated test clients and the factories for the
 generic test data.
 """
 
+import functools
 import json
 import os
 import shutil
@@ -27,6 +28,7 @@ from core.doc.source_document_data_orm import SourceDocumentDataORM
 from core.doc.source_document_orm import SourceDocumentORM
 from core.project.project_orm import ProjectORM
 from core.user.user_orm import UserORM
+from repos.vector.weaviate_repo import WeaviateRepo
 
 if TYPE_CHECKING:
     from core.annotation.span_annotation_orm import SpanAnnotationORM
@@ -152,14 +154,47 @@ def start_dats() -> None:
     # Workers killed by an earlier test session leave their running job in Redis,
     # which `_drain_workers` would wait for
     RedisRepo().remove_data()
+    # `clean_data_stores` only empties the Weaviate collections: drop them once,
+    # so they are created with the current schema
+    WeaviateRepo().remove_data()
+    _hash_each_password_once()
 
 
 def clean_data_stores() -> None:
     """Empty all data stores and create the system data again, so a test starts
-    from a fresh DATS instance."""
+    from a fresh DATS instance.
+
+    Like `bootstrap.delete_all_data`, but removes the tenants of the Weaviate
+    collections instead of dropping the collections: creating them again takes
+    almost a second, more than all other data stores together."""
     _drain_workers()
-    bootstrap.delete_all_data()
+    for repo in bootstrap._data_store_repos():
+        if not isinstance(repo, WeaviateRepo):
+            repo.remove_data()
     bootstrap.ensure_system_data()
+    _remove_weaviate_tenants()
+
+
+def _remove_weaviate_tenants() -> None:
+    """Remove all objects of the Weaviate collections: a project is a tenant."""
+    from repos.vector.collection_base import BaseCollection
+
+    client = WeaviateRepo().get_client()
+    for collection in BaseCollection.all_collections():
+        tenants = client.collections.get(collection.get_collection_name()).tenants
+        names = list(tenants.get())
+        if names:
+            tenants.remove(names)
+
+
+def _hash_each_password_once() -> None:
+    """Hash each password once per test session and reuse the hash: a hash takes
+    0.15 s (600000 iterations), and every test creates the system users and
+    most create test users."""
+    from core.auth import security
+    from core.user import user_crud
+
+    user_crud.generate_password_hash = functools.cache(security.generate_password_hash)
 
 
 def _drain_workers(timeout: float = 300.0) -> None:
